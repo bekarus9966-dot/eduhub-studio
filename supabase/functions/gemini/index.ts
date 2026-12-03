@@ -13,7 +13,7 @@
 //
 // Секреты (Supabase → Edge Functions → Secrets):
 //   GEMINI_API_KEY        — ключ Gemini платформы (обязательно)
-//   GEMINI_MODEL          — модель по умолчанию (необязательно, gemini-3.5-flash)
+//   GEMINI_MODEL          — модель по умолчанию (необязательно, gemini-3.1-flash-lite)
 //   GEMINI_DAILY_LIMIT    — запросов в сутки для преподавателя (необязательно, 150)
 //   GEMINI_STUDENT_LIMIT  — запросов в сутки для студента (необязательно, 30)
 // SUPABASE_URL, SUPABASE_ANON_KEY и SUPABASE_SERVICE_ROLE_KEY Supabase передаёт сам.
@@ -27,9 +27,11 @@ const CORS = {
 };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
 const API = 'https://generativelanguage.googleapis.com/v1beta';
-const DEF_MODEL = () => Deno.env.get('GEMINI_MODEL') || 'gemini-3.5-flash';
+const DEF_MODEL = () => Deno.env.get('GEMINI_MODEL') || 'gemini-3.1-flash-lite';
 // Запасные модели: если выбранная перегружена (503), снята (404) или упёрлась в квоту (429) — пробуем следующую
-const FALLBACK = ['gemini-3.5-flash', 'gemini-flash-latest', 'gemini-3.1-flash-lite', 'gemini-flash-lite-latest'];
+// Сначала быстрые и стабильные Flash-Lite, затем более мощные Flash (под нагрузкой они бывают перегружены).
+const FALLBACK = ['gemini-3.1-flash-lite', 'gemini-flash-lite-latest', 'gemini-3.5-flash', 'gemini-flash-latest'];
+const TRY_MS = 30000, BUDGET_MS = 80000;   // ожидание одной модели и всего запроса (клиент ждёт 90 с)
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
@@ -68,8 +70,12 @@ Deno.serve(async (req) => {
       generationConfig: { temperature: 0.6, ...(body.json ? { responseMimeType: 'application/json' } : {}) }
     });
     let text = '', model = asked, lastErr = '', lastStatus = 502;
+    const t0 = Date.now();
     for (const m of chain) {
-      const r = await fetch(`${API}/models/${encodeURIComponent(m)}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: payload });
+      const left = BUDGET_MS - (Date.now() - t0); if (left < 5000) break;
+      let r: Response;
+      try { r = await fetch(`${API}/models/${encodeURIComponent(m)}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: payload, signal: AbortSignal.timeout(Math.min(TRY_MS, left)) }); }
+      catch { lastStatus = 503; lastErr = `модель ${m} не ответила вовремя`; continue; }   // долго думает — пробуем следующую
       const j = await r.json().catch(() => ({}));
       if (r.ok) {
         const cand = (j.candidates || [])[0];

@@ -18,9 +18,9 @@ const GEM_API = 'https://generativelanguage.googleapis.com/v1beta';
 const GEM_KEY_LS = 'eh_gemini_key', GEM_MODEL_LS = 'eh_gemini_model', GEM_ACC_KEY = 'eh_gemkey';   // eh_gemkey — ключ, привязанный к аккаунту
 /* Модели по умолчанию. После проверки своего ключа список заменяется моделями, доступными этому ключу. */
 const GEM_MODELS_DEF = [
-  ['gemini-3.5-flash', 'Gemini 3.5 Flash — быстрая, для генерации комплектов'],
-  ['gemini-3.8-flash', 'Gemini 3.8 Flash — новее, для развёрнутых сценариев'],
-  ['gemini-3.1-flash-lite', 'Gemini 3.1 Flash-Lite — самая быстрая и экономная'],
+  ['gemini-3.1-flash-lite', 'Gemini 3.1 Flash-Lite — быстрая и стабильная (рекомендуется)'],
+  ['gemini-3.5-flash', 'Gemini 3.5 Flash — мощнее, но бывает перегружена'],
+  ['gemini-3.8-flash', 'Gemini 3.8 Flash — новейшая, бывает перегружена'],
   ['gemini-pro-latest', 'Gemini Pro — продвинутая (нужен платный тариф Google)']
 ];
 const GEM_SYS = 'Ты — методист по цифровой педагогике и опытный преподаватель. Пиши на русском языке, точно, без воды, с опорой на образовательную цель и активное действие обучающегося. Не выдумывай фактов; если не уверен — формулируй осторожно.';
