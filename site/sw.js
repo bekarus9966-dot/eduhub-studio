@@ -1,8 +1,8 @@
 /* Service worker EduHub Studio: сайт открывается без интернета.
-   • Файлы сайта — сначала из сети (всегда свежие), без интернета — из кэша (версия 625c1fe8e2 меняется при каждой сборке).
+   • Файлы сайта — сначала из сети (всегда свежие), без интернета — из кэша (версия 88b8efa045 меняется при каждой сборке).
    • Библиотеки и шрифты с CDN — кэшируются после первой загрузки.
    • Запросы к Supabase, YouTube и другим сервисам не кэшируются: это живые данные. */
-const VERSION = 'eduhub-625c1fe8e2';
+const VERSION = 'eduhub-88b8efa045';
 const SHELL = [
  "./index.html",
  "./css/app.css",
@@ -12,6 +12,7 @@ const SHELL = [
  "./js/01-core.js",
  "./js/02-catalog.js",
  "./js/03-catalog-save.js",
+ "./js/03a-gemini.js",
  "./js/04-infographics.js",
  "./js/05-eduvideo.js",
  "./js/06-webar.js",
@@ -28,6 +29,8 @@ const SHELL = [
  "./js/17-realtime.js",
  "./js/18-pwa.js",
  "./js/19-command-palette.js",
+ "./js/19a-topic-pack.js",
+ "./js/19b-ai-studios.js",
  "./js/20-boot.js",
  "./manifest.webmanifest",
  "./icons/icon-192.png",

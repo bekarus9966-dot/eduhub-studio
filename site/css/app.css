@@ -715,3 +715,47 @@ td.pc.sub{color:var(--brand)}.bar.sm{height:6px;margin-bottom:3px}
 .quiz .qe{font-size:.85rem;margin-top:6px;color:var(--muted)}
 .quiz .qres{font-size:1rem}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* =========================================================
+   GEMINI И «ПАКЕТ ПО ТЕМЕ» (модули 3a, 19a, 19b)
+   ========================================================= */
+:root{--m-pack:#b4581c}
+html.dark{--m-pack:#f0a26a}
+/* Кнопка «🔑 Gemini» в шапке: зелёная точка — ключ сохранён */
+#gemBtn{position:relative}
+#gemBtn.on::after{content:"";position:absolute;top:5px;right:5px;width:7px;height:7px;border-radius:50%;background:#1f9d55;box-shadow:0 0 0 2px var(--surface)}
+.share-checks{display:grid;gap:6px;margin-bottom:14px}
+/* Индикатор загрузки */
+.spin{display:inline-block;width:13px;height:13px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .7s linear infinite;vertical-align:-2px}
+.tag.gem-ai{background:#e9f7ef;color:#17703f}.tag.gem-tpl{background:#fdf3e4;color:#8a5a12}
+html.dark .tag.gem-ai{background:#183626;color:#7fd8a6}html.dark .tag.gem-tpl{background:#3a2c14;color:#f1c27a}
+.gem-bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:12px 14px;margin:0 0 14px;border:1px dashed var(--line-2);border-radius:12px;background:var(--surface-2)}
+.gem-bar .muted{font-size:.85rem}
+.ar-gem{flex-direction:column;align-items:stretch}
+.ar-gem .field{margin-bottom:0}
+/* Форма пакета */
+.pk-form h3{margin-top:0}
+.pk-fmts{border:0;padding:0;margin:4px 0 12px;display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+.pk-fmts legend{margin-bottom:8px}
+.pk-fmt{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line-2);border-radius:12px;cursor:pointer;background:var(--surface);transition:.15s}
+.pk-fmt:hover{border-color:var(--m-pack)}
+.pk-fmt.on{border-color:var(--m-pack);background:color-mix(in srgb,var(--m-pack) 7%,var(--surface))}
+.pk-fmt input{margin-top:3px;accent-color:var(--m-pack)}
+.pk-fmt .ic{font-size:1.25rem;line-height:1.2}
+.pk-fmt b{display:block;font-size:.9rem}.pk-fmt small{color:var(--muted);font-size:.78rem}
+.pk-progress{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.pk-progress span{padding:4px 10px;border-radius:99px;background:var(--surface-2);border:1px solid var(--line);font-size:.82rem;color:var(--muted)}
+.pk-progress span.done{color:var(--ink);border-color:var(--line-2)}
+.pk-empty{margin-top:4px}
+/* Результат */
+.pk-sum{display:flex;flex-wrap:wrap;gap:12px 20px;justify-content:space-between;align-items:flex-end;border-left:4px solid var(--m-pack)}
+.pk-card{border-top:3px solid var(--mod)}
+.pk-ch{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px}
+.pk-ch h3{margin:0;margin-right:auto}
+.pk-note{margin:0 0 10px}
+.pk-fields textarea{font-size:.9rem;line-height:1.45}
+.pk-sb textarea{min-width:150px;font-size:.84rem}
+.pk-q{padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;background:var(--surface-2)}
+.pk-qn{display:inline-grid;place-items:center;min-width:26px;height:26px;border-radius:50%;background:var(--mod);color:#fff;font-size:.8rem}
+.pk-acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-top:12px;margin-top:6px;border-top:1px solid var(--line)}
+.pk-dl{display:inline-flex;gap:4px;align-items:center;color:var(--muted);font-size:.85rem;margin-right:auto}
+@media(max-width:640px){.pk-acts .btn{flex:1 1 auto}.pk-dl{width:100%}}

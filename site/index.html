@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2f4b9a">
+<meta name="color-scheme" content="light dark">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -34,7 +35,8 @@
     <select id="lang" style="width:auto" aria-label="Язык интерфейса"><option value="ru">RU</option><option value="kk">KK</option><option value="en">EN</option></select>
     <button class="btn hide" id="roleBtn" title="Режим просмотра"></button>
     <button class="btn ic" id="themeBtn" aria-label="Тема">🌓</button>
-    <button class="btn ic" id="shareBtn" aria-label="Поделиться" title="Поделиться">🔗</button>
+    <button class="btn" id="gemBtn" aria-label="Gemini API: ключ и модель">🔑 <span class="lbl">Gemini</span></button>
+    <button class="btn" id="shareBtn" aria-label="Поделиться сайтом" title="Ссылка, QR-код и проверка HTTPS">🔗 <span class="lbl">Поделиться сайтом</span></button>
     <div id="accSlot"></div>
   </header>
 
@@ -65,6 +67,9 @@
 
     <!-- ================= КЛАССЫ (личный каталог ЦОР) ================= -->
     <section class="view" id="s-cls" style="--mod:var(--m-cls)"></section>
+
+    <!-- ================= ПАКЕТ ПО ТЕМЕ (содержимое рисует модуль 19a) ================= -->
+    <section class="view" id="s-pack" style="--mod:var(--m-pack)"></section>
 
     <!-- ================= ИНФОГРАФИКА ================= -->
     <section class="view" id="s-inf" style="--mod:var(--m-inf)"></section>
@@ -119,6 +124,7 @@
 <script src="js/01-core.js"></script>
 <script src="js/02-catalog.js"></script>
 <script src="js/03-catalog-save.js"></script>
+<script src="js/03a-gemini.js"></script>
 <script src="js/04-infographics.js"></script>
 <script src="js/05-eduvideo.js"></script>
 <script src="js/06-webar.js"></script>
@@ -135,6 +141,8 @@
 <script src="js/17-realtime.js"></script>
 <script src="js/18-pwa.js"></script>
 <script src="js/19-command-palette.js"></script>
+<script src="js/19a-topic-pack.js"></script>
+<script src="js/19b-ai-studios.js"></script>
 <script src="js/20-boot.js"></script>
 </body>
 </html>

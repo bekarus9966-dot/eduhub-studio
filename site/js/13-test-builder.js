@@ -92,10 +92,15 @@ function tbSave() {
 }
 $('tbBtn').onclick = () => testBuilder();
 
-/* ---------- Черновики ИИ (GPT-4.1 mini через серверную функцию generate-video) ----------
-   ИИ пишет черновик, преподаватель проверяет и дорабатывает. Доступно преподавателям в облаке. */
-const aiOK = () => CLOUD && isTeacher();
-async function aiText(prompt) { const r = await aivCall({ action: 'text', prompt }); return String(r.text || '').trim(); }
+/* ---------- Черновики ИИ ----------
+   ИИ пишет черновик, преподаватель проверяет и дорабатывает. Доступно преподавателям. */
+/* Основной движок — Gemini с ключом преподавателя (модуль 3a). Если ключа нет, а облако есть — серверная функция. */
+const aiOK = () => isTeacher();
+async function aiText(prompt) {
+  if (gemReady()) return gemCall(prompt);
+  if (CLOUD && CFG.textFunction) { const r = await aivCall({ action: 'text', prompt }); return String(r.text || '').trim(); }   // серверная функция — только если включена в config.js
+  throw new Error('Укажите ключ Gemini: кнопка «🔑 Gemini» в шапке');
+}
 async function aiFill(btn, prompt, apply) {
   const label = btn.textContent; btn.disabled = true; btn.textContent = '✨ ИИ пишет… (до минуты)';
   try { const t = await aiText(prompt); if (!t) throw new Error('Пустой ответ модели'); apply(t); toast('Черновик ИИ готов — проверьте факты и формулировки'); logAct('✨', 'Черновик ИИ'); }

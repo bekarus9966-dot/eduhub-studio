@@ -16,7 +16,7 @@ let sb = null;
 try { if (CFG.supabaseUrl && CFG.supabaseAnonKey && window.supabase) sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey); } catch (e) { console.warn('Supabase:', e); }
 const CLOUD = !!sb;                     // true — аккаунты и данные в облаке Supabase
 const PER_USER = new Set(['eh_favs', 'eh_works', 'eh_arlog', 'eh_video', 'eh_hist', 'eh_act', 'eh_admin',
-  'eh_quiz', 'eh_lab', 'eh_code', 'eh_deriv', 'eh_sql', 'eh_qbank', 'eh_notify']);   // результаты тестов, практикумов, тренажёров, банк вопросов
+  'eh_quiz', 'eh_lab', 'eh_code', 'eh_deriv', 'eh_sql', 'eh_qbank', 'eh_notify', 'eh_pack']);   // результаты тестов, практикумов, тренажёров, банк вопросов
 let UID = null, ME = null;              // id и запись текущего пользователя (null — гость)
 const nsKey = k => (UID && PER_USER.has(k)) ? k + '@' + UID : k;
 const store = {
@@ -51,21 +51,21 @@ const TAX = SEED.TAX, INF = SEED.INF;
 const UI2 = {
   ru: { nav_dash: 'Дашборд', nav_cat: 'Каталог ЦОР', nav_inf: 'Инфографика', nav_vid: 'EduVideo', nav_ar: 'WebAR', share: 'Поделиться',
     hero_t: 'Платформа педагога: ресурсы, инфографика, видео и AR в одном месте', hero_x: 'Создавайте и систематизируйте цифровые образовательные ресурсы. В центре — педагогическая цель и действие обучающегося, а не оформление.',
-    go_cat: 'Открыть каталог', go_ar: 'Запустить WebAR', m_cat: 'Систематизируйте ЦОР: фильтры, поиск, паспорт, просмотр видео и PDF.', m_inf: '11 методических шаблонов: правьте текст прямо на макете, экспорт в PNG и PDF.',
+    go_cat: 'Открыть каталог', go_ar: 'Запустить WebAR', m_cat: 'Систематизируйте ЦОР: фильтры, поиск, паспорт, просмотр видео и PDF.', m_inf: '14 методических шаблонов и 5 палитр: правьте текст на макете, ✨ блоки через Gemini, экспорт в PNG, SVG и PDF.',
     m_vid: '8 видов видео с педагогическим каркасом, раскадровкой и экспертизой.', m_ar: '7 учебных 3D-моделей на маркере Hiro, генератор шаблонов и карточек.',
     st_res: 'ресурсов в каталоге', st_inf: 'моих инфографик', st_fav: 'в избранном', st_vid: 'блоков в сценарии', recent: 'Недавно обновлено', all_res: 'Весь каталог →',
     backup: 'Резервная копия', backup_x: 'Данные хранятся только в этом браузере. Скачайте копию, чтобы перенести их на другое устройство или поделиться с коллегой.', b_exp: '⬇ Экспорт (JSON)', b_imp: '⬆ Импорт',
     prin_t: 'Методический принцип', prin_x: 'Каждый модуль начинается с вопроса «чему научится обучающийся и что он будет делать?» — и только потом с формы.' },
   kk: { nav_dash: 'Басты бет', nav_cat: 'ЦОР каталогы', nav_inf: 'Инфографика', nav_vid: 'EduVideo', nav_ar: 'WebAR', share: 'Бөлісу',
     hero_t: 'Педагог платформасы: ресурстар, инфографика, бейне және AR бір жерде', hero_x: 'Цифрлық білім беру ресурстарын жасаңыз және жүйелеңіз. Басты назарда — педагогикалық мақсат пен оқушының әрекеті.',
-    go_cat: 'Каталогты ашу', go_ar: 'WebAR іске қосу', m_cat: 'ЦОР жүйелеу: сүзгілер, іздеу, паспорт, бейне және PDF қарау.', m_inf: '11 әдістемелік үлгі: мәтінді тікелей макетте өңдеңіз, PNG және PDF экспорты.',
+    go_cat: 'Каталогты ашу', go_ar: 'WebAR іске қосу', m_cat: 'ЦОР жүйелеу: сүзгілер, іздеу, паспорт, бейне және PDF қарау.', m_inf: '14 әдістемелік үлгі: мәтінді макетте өңдеңіз, ✨ Gemini блоктары, PNG, SVG және PDF экспорты.',
     m_vid: 'Педагогикалық құрылымы бар 8 бейне түрі, кадрлау және сараптама.', m_ar: 'Hiro маркеріндегі 7 оқу 3D-моделі, үлгі және карточка генераторы.',
     st_res: 'каталогтағы ресурс', st_inf: 'менің инфографикаларым', st_fav: 'таңдаулыда', st_vid: 'сценарийдегі блок', recent: 'Жақында жаңартылды', all_res: 'Бүкіл каталог →',
     backup: 'Резервтік көшірме', backup_x: 'Деректер тек осы браузерде сақталады. Басқа құрылғыға көшіру үшін көшірмені жүктеңіз.', b_exp: '⬇ Экспорт (JSON)', b_imp: '⬆ Импорт',
     prin_t: 'Әдістемелік қағида', prin_x: 'Әр модуль «оқушы нені үйренеді және не істейді?» деген сұрақтан басталады, содан кейін ғана форма.' },
   en: { nav_dash: 'Dashboard', nav_cat: 'DER catalog', nav_inf: 'Infographics', nav_vid: 'EduVideo', nav_ar: 'WebAR', share: 'Share',
     hero_t: 'A teacher’s platform: resources, infographics, video and AR in one place', hero_x: 'Build and organise digital educational resources. The focus is the learning goal and what the learner does — not decoration.',
-    go_cat: 'Open catalog', go_ar: 'Launch WebAR', m_cat: 'Organise resources: filters, search, passports, video and PDF viewer.', m_inf: '11 pedagogical templates: edit text right on the sheet, export to PNG and PDF.',
+    go_cat: 'Open catalog', go_ar: 'Launch WebAR', m_cat: 'Organise resources: filters, search, passports, video and PDF viewer.', m_inf: '14 pedagogical templates: edit text on the sheet, ✨ Gemini blocks, export to PNG, SVG and PDF.',
     m_vid: '8 video types with a pedagogical frame, storyboard and review.', m_ar: '7 learning 3D models on the Hiro marker, template and card generator.',
     st_res: 'resources in catalog', st_inf: 'my infographics', st_fav: 'favorites', st_vid: 'script blocks', recent: 'Recently updated', all_res: 'Full catalog →',
     backup: 'Backup', backup_x: 'Data lives only in this browser. Download a copy to move it to another device or share it with a colleague.', b_exp: '⬇ Export (JSON)', b_imp: '⬆ Import',
@@ -77,7 +77,7 @@ const UI = {};
 /* ---------- Состояние ---------- */
 const S = {
   lang: store.get('eh_lang', 'ru'),
-  dark: store.get('eh_dark', (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches)),
+  dark: store.get('eh_dark', false),     // по умолчанию светлая тема; тёмная — по кнопке 🌙
   admin: false,                          // вычисляется из роли пользователя (см. модуль авторизации)
   favs: store.get('eh_favs', []),
   works: store.get('eh_works', []),     // мои инфографики
@@ -184,13 +184,14 @@ const ICON = {
   cls: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.2c2.9.3 5 2.6 5 5.8"/>',
   inf: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
   vid: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5v5l4.5-2.5z"/>',
-  ar: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>'
+  ar: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>',
+  pack: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>'
 };
-const VIEWS = [['dash', '--brand'], ['cat', '--m-cat'], ['cls', '--m-cls'], ['inf', '--m-inf'], ['vid', '--m-vid'], ['ar', '--m-ar'], ['me', '--brand']];
+const VIEWS = [['dash', '--brand'], ['cat', '--m-cat'], ['cls', '--m-cls'], ['pack', '--m-pack'], ['inf', '--m-inf'], ['vid', '--m-vid'], ['ar', '--m-ar'], ['me', '--brand']];
 let CUR = 'dash';
 /* EduVideo Builder — инструмент преподавателя: студентам раздел не показывается */
 const canVid = () => !!(ME && ME.role === 'teacher');
-const viewHidden = id => id === 'me' || (id === 'vid' && ME && !canVid());
+const viewHidden = id => id === 'me' || ((id === 'vid' || id === 'pack') && ME && !canVid());   // «Пакет по теме» — тоже инструмент преподавателя
 function navHTML() {
   return VIEWS.filter(v => !viewHidden(v[0])).map(([id, c]) => `<button class="nav-btn ${CUR === id ? 'on' : ''}" style="--mod:var(${c})" data-go="${id}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON[id]}</svg><span>${tr('nav_' + id)}</span></button>`).join('');
 }
@@ -213,6 +214,7 @@ function go(v, noHash) {
   if (v === 'ar') arShow();
   if (v === 'me') renderMe();
   if (v === 'cls') renderCls();
+  if (v === 'pack') packShow();
   window.scrollTo(0, 0);
 }
 window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h && h !== CUR) go(h, true); });
@@ -239,9 +241,13 @@ $('roleBtn').onclick = () => { if (!ME || ME.role !== 'teacher') return; S.admin
 /* ---------- Поделиться / статус HTTPS ---------- */
 $('shareBtn').onclick = () => {
   const url = location.href.split('#')[0], https = location.protocol === 'https:';
+  const secure = window.isSecureContext, cam = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
   openModal(`${dlgHead('🔗 ' + tr('share'))}<div class="dlg-body">
     <p style="word-break:break-all"><b>${esc(url)}</b></p>
-    <div class="notice ${https ? 'ok' : 'warn'}" style="margin-bottom:14px">${https ? '✓ HTTPS активен — камера поддерживается' : '⚠ Протокол ' + esc(location.protocol) + ' — камера (WebAR) может не работать. Опубликуйте сайт по HTTPS (Netlify, GitHub Pages, Vercel).'}</div>
+    <div class="share-checks">
+      <div class="notice ${https ? 'ok' : 'warn'}">${https ? '✓ HTTPS активен' : '⚠ Протокол ' + esc(location.protocol) + ' — опубликуйте сайт по HTTPS (GitHub Pages, Netlify, Vercel)'}</div>
+      <div class="notice ${secure ? 'ok' : 'warn'}">${secure ? '✓ Безопасный контекст (isSecureContext) — браузер разрешит камеру' : '⚠ Небезопасный контекст — браузер заблокирует камеру для WebAR'}</div>
+      <div class="notice ${cam ? 'ok' : 'warn'}">${cam ? '✓ API камеры (getUserMedia) доступно' : '⚠ API камеры недоступно в этом браузере или контексте'}</div></div>
     <div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap"><div id="qr" style="background:#fff;padding:10px;border-radius:12px;min-width:140px;min-height:140px"></div>
     <div style="flex:1;min-width:200px"><p class="muted">Отсканируйте QR-код камерой телефона, затем откройте «WebAR» и наведите камеру на маркер Hiro на экране компьютера.</p><button class="btn p" id="cpBtn">📋 Скопировать ссылку</button></div></div></div>`);
   try { new QRCode($('qr'), { text: url, width: 150, height: 150 }); } catch (e) { $('qr').textContent = 'QR недоступен (нет сети)'; }
@@ -250,7 +256,7 @@ $('shareBtn').onclick = () => {
 
 /* ---------- Резервная копия ---------- */
 function backupExport() {
-  dl('eduhub-backup.json', JSON.stringify({ app: 'eduhub', v: 2, res: S.res, works: S.works, favs: S.favs, video: store.get('eh_video', null), arlog: S.alog }, null, 1), 'application/json');
+  dl('eduhub-backup-' + today() + '.json', JSON.stringify({ app: 'eduhub', v: 3, res: S.res, works: S.works, favs: S.favs, video: store.get('eh_video', null), arlog: S.alog, pack: store.get('eh_pack', null) }, null, 1), 'application/json');   // ключ Gemini в копию не попадает
 }
 function backupImport(file) {
   file.text().then(t => {
@@ -261,7 +267,7 @@ function backupImport(file) {
     openModal(`${dlgHead('Импорт резервной копии')}<div class="dlg-body"><p>Текущие данные будут <b>заменены</b> данными из файла: ресурсов — ${j.res.length}, инфографик — ${(j.works || []).length}.</p><div class="row tight"><button class="btn" data-close>Отмена</button><button class="btn p" id="impOk">Заменить данные</button></div></div>`);
     $('impOk').onclick = () => {
       S.res = j.res; S.works = j.works || []; S.favs = j.favs || []; S.alog = j.arlog || [];
-      saveRes(); saveWorks(); saveFavs(); saveLog(); if (j.video) store.set('eh_video', j.video);
+      saveRes(); saveWorks(); saveFavs(); saveLog(); if (j.video) store.set('eh_video', j.video); if (j.pack) { store.set('eh_pack', j.pack); PK = Object.assign(pkDef(), j.pack); }
       closeModal(); vidLoad(); go(CUR, true); toast('Данные импортированы');
     };
   });
@@ -271,7 +277,7 @@ function backupImport(file) {
 function renderDash() {
   const rec = [...S.res].sort((a, b) => (b.updated || '').localeCompare(a.updated || '')).slice(0, 5);
   const vb = (store.get('eh_video', null) || { blocks: [] }).blocks.length;
-  const mods = [['cat', '--m-cat', '📚'], ['cls', '--m-cls', '👥'], ['inf', '--m-inf', '📊'], ['vid', '--m-vid', '🎬'], ['ar', '--m-ar', '🕶']].filter(m => !viewHidden(m[0]));
+  const mods = [['cat', '--m-cat', '📚'], ['cls', '--m-cls', '👥'], ['pack', '--m-pack', '⚡'], ['inf', '--m-inf', '📊'], ['vid', '--m-vid', '🎬'], ['ar', '--m-ar', '🕶']].filter(m => !viewHidden(m[0]));
   const hist = (store.get('eh_hist', []) || []).map(id => S.res.find(r => r.id === id)).filter(Boolean).slice(0, 5);
   const rowR = r => `<div class="list-row" data-open="${r.id}"><span class="ico">${(TAX.fmt[r.fmt] || {}).icon || '📄'}</span><div style="min-width:0"><b>${esc(loc(r.t))}</b><br><small>${esc(((TAX.disc[r.disc] || {})[S.lang]) || '')} · ${esc(((TAX.lvl[r.lvl] || {})[S.lang]) || '')}</small></div></div>`;
   const h = new Date().getHours(), hi = tr(h < 5 ? 'gr_n' : h < 12 ? 'gr_m' : h < 18 ? 'gr_d' : 'gr_e');
@@ -292,8 +298,9 @@ function renderDash() {
     <div><div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><h3>${tr('recent')}</h3><button class="btn sm" data-go="cat">${tr('all_res')}</button></div>
       ${rec.map(rowR).join('')}</div>
     ${hist.length ? `<div class="card"><h3>${tr('hist')}</h3>${hist.map(rowR).join('')}</div>` : ''}</div>
-    <div><div class="card"><h3>${tr('backup')}</h3><p class="muted">${tr('backup_x')}</p><div class="row tight"><button class="btn p" id="bkExp" style="--mod:var(--brand)">${tr('b_exp')}</button><button class="btn" id="bkImp">${tr('b_imp')}</button><input type="file" id="bkFile" accept=".json,application/json" class="hide"></div></div>
+    <div>${gemDashCard()}<div class="card"><h3>${tr('backup')}</h3><p class="muted">${tr('backup_x')}</p><div class="row tight"><button class="btn p" id="bkExp" style="--mod:var(--brand)">${tr('b_exp')}</button><button class="btn" id="bkImp">${tr('b_imp')}</button><input type="file" id="bkFile" accept=".json,application/json" class="hide"></div></div>
     <div class="card" style="background:var(--brand-soft)"><h3>${tr('prin_t')}</h3><p style="margin:0">${tr('prin_x')}</p></div></div></div>`;
+  if ($('dashGem')) $('dashGem').onclick = gemOpen;
   $('bkExp').onclick = backupExport; $('bkImp').onclick = () => $('bkFile').click();
   $('bkFile').onchange = e => { if (e.target.files[0]) backupImport(e.target.files[0]); e.target.value = ''; };
   $('s-dash').querySelectorAll('[data-open]').forEach(el => el.onclick = () => openViewer(+el.dataset.open));

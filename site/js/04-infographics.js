@@ -103,6 +103,7 @@ function infToolbar(w) {
   <div class="seg" title="Шрифт">${FONTS.map((f, i) => `<button class="${w.font === i ? 'on' : ''}" data-font="${i}" style="font-family:${esc(f.v)}">Aa ${f.n}</button>`).join('')}</div>
   ${w.type === 'matrix' ? `<div class="seg" title="Готовые пресеты">${Object.entries(PRESETS).map(([k, p]) => `<button data-preset="${k}">${p.n}</button>`).join('')}</div>` : ''}
   ${w.type === 'rubric' ? `<div class="seg" title="Число уровней"><span style="padding:6px 9px;font-size:.78rem;color:var(--muted)">Уровней</span>${[2, 3, 4, 5, 6].map(n => `<button class="${d.levels.length === n ? 'on' : ''}" data-levels="${n}">${n}</button>`).join('')}</div><button class="btn sm" data-inf="addrow">＋ Критерий</button><button class="btn sm ${d.showPts ? 'p' : ''}" data-inf="pts">Баллы</button>` : ''}
+  <button class="btn sm p" data-inf="ai" title="Заполнить блоки по теме через Gemini">✨ Сгенерировать блоки через Gemini</button>${INFS.undo ? '<button class="btn sm" data-inf="undo">↶ Вернуть</button>' : ''}
   <span class="sp"></span><button class="btn sm ok" data-inf="save">💾 Сохранить</button><button class="btn sm p" data-inf="cat">В каталог</button><button class="btn sm" data-inf="png" id="pngBtn">📷 PNG</button><button class="btn sm" data-inf="svg">SVG</button><button class="btn sm" data-inf="pdf">🖨 PDF</button></div>`;
 }
 function infEditor() {
@@ -118,7 +119,7 @@ function infOpen(t, isWork) {
   const c = clone(t); c.tname = c.tname || c.name; c.pal = c.pal || 0;
   c.fmt = FMTS[c.fmt] ? c.fmt : (['rubric', 'compare', 'stats', 'donut', 'mindmap', 'matrix', 'venn', 'process'].includes(c.type) ? 'l' : 'p'); c.font = FONTS[c.font] ? c.font : 0;
   if (c.type === 'rubric') { const n = c.data.levels.length; if (!Array.isArray(c.data.points) || c.data.points.length !== n) c.data.points = c.data.levels.map((_, i) => (n - i) + ' б.'); if (c.data.showPts === undefined) c.data.showPts = false; }
-  INFS.sel = c; infRender(); window.scrollTo(0, 0);
+  INFS.sel = c; INFS.undo = null; infRender(); window.scrollTo(0, 0);
 }
 const infMin = w => w.min || 2;
 function infImport(arr) {

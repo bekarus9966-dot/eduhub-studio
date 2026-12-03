@@ -6,7 +6,7 @@ let CK = { items: [], i: 0 };
 function cmdkItems(q) {
   q = q.trim().toLowerCase();
   const match = s => !q || String(s).toLowerCase().includes(q);
-  const nav = VIEWS.filter(([id]) => (id !== 'me' || ME) && !(id === 'vid' && ME && !canVid())).map(([id]) => ({ g: 'k_nav', ic: { dash: '🏠', cat: '📚', cls: '👥', inf: '📊', vid: '🎬', ar: '🕶️', me: '👤' }[id], t: tr('nav_' + id), run: () => go(id) }));
+  const nav = VIEWS.filter(([id]) => (id !== 'me' || ME) && !(['vid', 'pack'].includes(id) && ME && !canVid())).map(([id]) => ({ g: 'k_nav', ic: { dash: '🏠', cat: '📚', cls: '👥', pack: '⚡', inf: '📊', vid: '🎬', ar: '🕶️', me: '👤' }[id], t: tr('nav_' + id), run: () => go(id) }));
   const acts = [
     { ic: '🌓', t: tr('k_theme'), run: () => $('themeBtn').click() },
     S.admin && { ic: '➕', t: tr('k_new'), run: () => { go('cat'); openForm(); } },
