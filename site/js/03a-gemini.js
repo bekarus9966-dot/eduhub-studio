@@ -18,14 +18,15 @@ const GEM_API = 'https://generativelanguage.googleapis.com/v1beta';
 const GEM_KEY_LS = 'eh_gemini_key', GEM_MODEL_LS = 'eh_gemini_model', GEM_ACC_KEY = 'eh_gemkey';   // eh_gemkey — ключ, привязанный к аккаунту
 /* Модели по умолчанию. После проверки своего ключа список заменяется моделями, доступными этому ключу. */
 const GEM_MODELS_DEF = [
-  ['gemini-2.5-flash', 'Gemini 2.5 Flash — быстрая, для генерации комплектов'],
-  ['gemini-2.5-flash-lite', 'Gemini 2.5 Flash-Lite — самая быстрая и экономная'],
-  ['gemini-2.5-pro', 'Gemini 2.5 Pro — продвинутая, для развёрнутых сценариев']
+  ['gemini-3.5-flash', 'Gemini 3.5 Flash — быстрая, для генерации комплектов'],
+  ['gemini-3.8-flash', 'Gemini 3.8 Flash — новее, для развёрнутых сценариев'],
+  ['gemini-3.1-flash-lite', 'Gemini 3.1 Flash-Lite — самая быстрая и экономная'],
+  ['gemini-pro-latest', 'Gemini Pro — продвинутая (нужен платный тариф Google)']
 ];
 const GEM_SYS = 'Ты — методист по цифровой педагогике и опытный преподаватель. Пиши на русском языке, точно, без воды, с опорой на образовательную цель и активное действие обучающегося. Не выдумывай фактов; если не уверен — формулируй осторожно.';
 const GEM = {
-  model: store.raw.get(GEM_MODEL_LS, GEM_MODELS_DEF[0][0]),
-  models: store.raw.get('eh_gemini_models', null) || GEM_MODELS_DEF,
+  model: String(store.raw.get(GEM_MODEL_LS, '') || '').replace(/^gemini-2\.5.*$/, '') || GEM_MODELS_DEF[0][0],   // модели 2.5 Google больше не выдаёт новым пользователям
+  models: (store.raw.get('eh_gemini_models', null) || []).filter(m => !/^gemini-2\.5/.test(m[0])).length ? store.raw.get('eh_gemini_models', null).filter(m => !/^gemini-2\.5/.test(m[0])) : GEM_MODELS_DEF,
   last: '',              // текст последнего статуса для пользователя ('ok' — ИИ ответил)
   platformDown: ''       // причина, если ИИ платформы недоступен в этом сеансе (тогда сразу шаблон)
 };

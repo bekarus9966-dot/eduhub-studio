@@ -13,7 +13,7 @@
 //
 // Секреты (Supabase → Edge Functions → Secrets):
 //   GEMINI_API_KEY        — ключ Gemini платформы (обязательно)
-//   GEMINI_MODEL          — модель по умолчанию (необязательно, gemini-2.5-flash)
+//   GEMINI_MODEL          — модель по умолчанию (необязательно, gemini-3.5-flash)
 //   GEMINI_DAILY_LIMIT    — запросов в сутки для преподавателя (необязательно, 150)
 //   GEMINI_STUDENT_LIMIT  — запросов в сутки для студента (необязательно, 30)
 // SUPABASE_URL, SUPABASE_ANON_KEY и SUPABASE_SERVICE_ROLE_KEY Supabase передаёт сам.
@@ -27,6 +27,9 @@ const CORS = {
 };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
 const API = 'https://generativelanguage.googleapis.com/v1beta';
+const DEF_MODEL = () => Deno.env.get('GEMINI_MODEL') || 'gemini-3.5-flash';
+// Запасные модели: если выбранная перегружена (503), снята (404) или упёрлась в квоту (429) — пробуем следующую
+const FALLBACK = ['gemini-3.5-flash', 'gemini-flash-latest', 'gemini-3.1-flash-lite', 'gemini-flash-lite-latest'];
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
@@ -45,11 +48,12 @@ Deno.serve(async (req) => {
     const teacher = !!prof && ['teacher', 'admin'].includes(prof.role);
 
     const body = await req.json().catch(() => ({}));
-    if (body.action === 'ping') return json({ ok: true, model: Deno.env.get('GEMINI_MODEL') || 'gemini-2.5-flash' });
+    if (body.action === 'ping') return json({ ok: true, model: DEF_MODEL() });
     const prompt = String(body.prompt || '').trim().slice(0, 20000);
     if (!prompt) return json({ error: 'Пустой запрос' }, 400);
     // Разрешены только текстовые модели Gemini — защита от случайно дорогих запросов
-    const model = /^gemini-[\w.-]+$/.test(String(body.model || '')) && !/image|tts|audio|live|veo/i.test(body.model) ? body.model : (Deno.env.get('GEMINI_MODEL') || 'gemini-2.5-flash');
+    const asked = /^gemini-[\w.-]+$/.test(String(body.model || '')) && !/image|tts|audio|live|veo|^gemini-2\.5/i.test(body.model) ? body.model : DEF_MODEL();
+    const chain = [asked, ...FALLBACK.filter(m => m !== asked)];
 
     // 2. Суточный лимит (если таблица ai_usage ещё не создана — лимит не применяется)
     const limit = Number(Deno.env.get(teacher ? 'GEMINI_DAILY_LIMIT' : 'GEMINI_STUDENT_LIMIT') || (teacher ? 150 : 30));
@@ -57,24 +61,28 @@ Deno.serve(async (req) => {
     const { count, error: cErr } = await admin.from('ai_usage').select('user_id', { count: 'exact', head: true }).eq('user_id', user.id).eq('kind', 'gemini').gte('created_at', since);
     if (!cErr && (count || 0) >= limit) return json({ error: `Дневной лимит ИИ платформы исчерпан (${limit} запросов). Подключите свой ключ Gemini или попробуйте завтра.` }, 429);
 
-    // 3. Запрос к Gemini
-    const r = await fetch(`${API}/models/${encodeURIComponent(model)}:generateContent`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-      body: JSON.stringify({
-        ...(body.system ? { systemInstruction: { parts: [{ text: String(body.system).slice(0, 4000) }] } } : {}),
-        contents: [{ role: 'user', parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 0.6, ...(body.json ? { responseMimeType: 'application/json' } : {}) }
-      })
+    // 3. Запрос к Gemini: по цепочке моделей, пока одна не ответит
+    const payload = JSON.stringify({
+      ...(body.system ? { systemInstruction: { parts: [{ text: String(body.system).slice(0, 4000) }] } } : {}),
+      contents: [{ role: 'user', parts: [{ text: prompt }] }],
+      generationConfig: { temperature: 0.6, ...(body.json ? { responseMimeType: 'application/json' } : {}) }
     });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok) {
-      const m = j?.error?.message || ('HTTP ' + r.status);
-      return json({ error: r.status === 429 ? 'Квота Gemini платформы временно исчерпана — попробуйте через минуту' : r.status === 404 ? `Модель «${model}» недоступна` : 'Gemini: ' + m }, r.status === 429 ? 429 : 502);
+    let text = '', model = asked, lastErr = '', lastStatus = 502;
+    for (const m of chain) {
+      const r = await fetch(`${API}/models/${encodeURIComponent(m)}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: payload });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok) {
+        const cand = (j.candidates || [])[0];
+        text = (cand?.content?.parts || []).map((p: { text?: string }) => p.text || '').join('').trim();
+        if (text) { model = m; break; }
+        lastErr = cand?.finishReason === 'SAFETY' ? 'Ответ заблокирован фильтром безопасности' : 'Пустой ответ модели'; lastStatus = 502;
+        if (cand?.finishReason === 'SAFETY') break;
+        continue;
+      }
+      lastStatus = r.status; lastErr = j?.error?.message || ('HTTP ' + r.status);
+      if (![404, 429, 500, 503].includes(r.status)) break;      // ошибка запроса/ключа — другие модели не помогут
     }
-    const cand = (j.candidates || [])[0];
-    const text = (cand?.content?.parts || []).map((p: { text?: string }) => p.text || '').join('').trim();
-    if (!text) return json({ error: cand?.finishReason === 'SAFETY' ? 'Ответ заблокирован фильтром безопасности' : 'Пустой ответ модели' }, 502);
+    if (!text) return json({ error: lastStatus === 429 ? 'Квота Gemini платформы временно исчерпана — попробуйте через минуту' : lastStatus === 503 ? 'Модели Gemini сейчас перегружены — попробуйте через минуту' : 'Gemini: ' + lastErr }, lastStatus === 429 ? 429 : 502);
     if (!cErr) await admin.from('ai_usage').insert({ user_id: user.id, kind: 'gemini' });
     return json({ text, model });
   } catch (e) {
