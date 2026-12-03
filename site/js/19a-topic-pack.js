@@ -16,6 +16,7 @@
 /* ---------- Справочники ---------- */
 const PK_FMTS = [
   ['card', '📘', 'Карточка / конспект ЦОР', 'Цель, ключевые понятия, структура, задание'],
+  ['slides', '🖥', 'Презентация по теме', '8–12 слайдов с заметками докладчика — целиком от Gemini'],
   ['inf', '📊', 'Инфографика', 'Структурированные блоки под шаблоны студии'],
   ['video', '🎬', 'Сценарий и раскадровка видео', 'Каркас выбранного вида видео'],
   ['test', '✅', 'Мини-тест / контрольные задания', 'Вопросы, варианты, критерии проверки'],
@@ -33,6 +34,7 @@ const PK_INF = { timeline: 'Таймлайн', compare: 'Сравнение «Д
 /* ---------- Состояние (сохраняется между сеансами) ---------- */
 const pkDef = () => ({ disc: 'ict', discOther: '', topic: '', lvl: 'bach', fmts: PK_FMTS.map(f => f[0]), vtype: 'lecture', infType: 'auto', res: null });
 let PK = Object.assign(pkDef(), store.get('eh_pack', null) || {});
+if (!PK.v2) { PK.v2 = 1; if (!PK.fmts.includes('slides')) PK.fmts.splice(1, 0, 'slides'); }   // новый формат включён по умолчанию
 const pkSave = () => store.set('eh_pack', PK);
 const pkDiscName = () => PK.disc === 'other' ? (PK.discOther.trim() || 'Свой предмет') : loc(TAX.disc[PK.disc]) || '';
 const pkTopic = () => (PK.res && PK.res.meta.topic) || PK.topic.trim() || 'тема занятия';
@@ -101,6 +103,21 @@ const PK_TPL = {
       ],
       criteria: ['5 из 5 — тема усвоена, можно переходить к следующей', '4 из 5 — разобрать ошибку с пояснением', '3 и меньше — повторить новый материал и пройти тест ещё раз']
     };
+  },
+  slides(T, L) {
+    const S = (h, md, notes, ic) => ({ h, md, notes: notes || '', ic: ic || '' });
+    return { slides: [
+      S(T, `**${pkDiscName()}** · ${L[0]}\n\n> Чему научимся: ${L[2][0]}, ${L[2][1]}.`, 'Поприветствуйте аудиторию, назовите тему и цель занятия.', '🎯'),
+      S('Зачем это нужно', `- Проблемная ситуация, где без темы «${T}» не обойтись (…)\n- Вопрос к аудитории: как бы вы решили её сейчас?`, 'Дайте 1–2 минуты на обсуждение, запишите версии на доске.', '❓'),
+      S('Что мы уже знаем', '- Опорное понятие 1 (…)\n- Опорное понятие 2 (…)\n- Как они связаны с новой темой', 'Короткая разминка: 2–3 вопроса на актуализацию знаний.', '🧩'),
+      S('Ключевое понятие', `**${T}** — определение простыми словами (…)\n\n- Существенный признак 1\n- Существенный признак 2`, 'Попросите пересказать определение своими словами.', '📘'),
+      S('Как это устроено', '1. Шаг / элемент 1 (…)\n2. Шаг / элемент 2 (…)\n3. Шаг / элемент 3 (…)', 'Покажите схему, разберите каждый элемент на примере.', '⚙️'),
+      S('Пример', '**Условие:** … \n\n**Решение:** … \n\n**Ответ:** …', 'Решите пример вместе с аудиторией, проговаривая каждый шаг.', '✏️'),
+      S('Типичные ошибки', '- Ошибка 1 и как её избежать (…)\n- Ошибка 2 и как её избежать (…)', 'Спросите, кто сталкивался с такими ошибками.', '⚠️'),
+      S('Попробуйте сами', `Задание: ${L[2][1]} (…)\n\n> Критерий успеха: решение обосновано, ответ проверен.`, 'Работа в парах 5–7 минут, затем 2–3 пары показывают решение.', '🛠'),
+      S('Проверим себя', '1. Вопрос на понимание (…)\n2. Вопрос на применение (…)\n3. Вопрос на перенос (…)', 'Можно провести как мини-тест из пакета.', '✅'),
+      S('Итоги', `- Сегодня мы: ${L[2].join('; ')}\n- Где пригодится: …\n- Что осталось непонятным?`, 'Рефлексия: каждый называет одну мысль, которую унесёт с занятия.', '🏁')
+    ] };
   },
   ar(T) {
     const t = T.toLowerCase(), pick = [['atom', /атом|электрон|ядр|протон|изотоп/], ['solar', /планет|солн|космос|орбит|астроном/], ['molecule', /молекул|вода|связ|химич|h2o|co2/],
@@ -173,6 +190,13 @@ const PK_GEN = {
       return gStr(x.q) && a.length >= 2 && c >= 0 && c < a.length ? { q: gStr(x.q, 500), a, c, e: gStr(x.e, 500) } : null; }).filter(Boolean).slice(0, 12);
       return q.length >= 3 ? { questions: q, criteria: gArr(o.criteria).map(s => gStr(s, 200)).filter(Boolean).slice(0, 6) } : null; },
     () => PK_TPL.test(T, L)),
+  slides: (T, L) => gemJSON(`${pkCtx(T, L)}
+Создай полноценную учебную презентацию по теме для преподавателя: 9–12 слайдов. Логика: титульный слайд с целью → мотивация/проблема → опорные знания → новый материал по существу темы (определения, законы/формулы/факты, схемы, примеры с решением) → типичные ошибки → практика для обучающихся → проверка понимания → итоги и рефлексия.
+Требования: содержание научно корректное и конкретное (никаких заглушек «…»), на слайде не больше 60 слов, мысль — тезисами. В поле md используй Markdown: списки «- » и «1. », **жирный**, цитату «> » для вывода, при необходимости простую таблицу «| a | b |». Формулы — обычным текстом (например U = I·R).
+Структура JSON: {"slides":[{"h":"заголовок слайда до 8 слов","ic":"один эмодзи","md":"содержимое слайда в Markdown","notes":"заметки докладчика: что сказать и что спросить, 2–4 предложения"}]}`,
+    o => { const sl = gArr(o.slides).map(x => x && { h: gStr(x.h, 120), ic: gStr(x.ic, 8), md: gStr(x.md, 1500).replace(/\\n/g, '\n'), notes: gStr(x.notes, 800) }).filter(x => x && x.h && x.md).slice(0, 16);
+      return sl.length >= 5 ? { slides: sl } : null; },
+    () => PK_TPL.slides(T, L)),
   ar: (T, L) => gemJSON(`${pkCtx(T, L)}
 Предложи идею учебной WebAR-сцены на маркере Hiro. Выбери модель из списка: ${AR_MODELS.map(m => `${m.id} (${m.name})`).join(', ')}. Если ни одна не подходит — "custom" и простой примитив из: sphere, box, cone, cylinder, torus, dodecahedron.
 Структура JSON: {"model":"id модели","prim":"примитив (для custom)","color":"#rrggbb","title":"заголовок подсказки до 6 слов","hint":"учебная подсказка 1–2 предложения","q":"вопрос на понимание","task":"учебное задание для работы с маркером"}`,
@@ -253,6 +277,7 @@ function pkMd(part) {
     return head + `Шаблон студии: ${t}\n\n## ${x.title}\n\n${body.join('\n')}\n`; }
   if (part === 'video') return head + `Вид видео: ${evbType(d.type).name}\n\n**Цель:** ${d.goal}\n\n## Раскадровка\n\n| № | Блок | Голос / текст | Что на экране | Действие обучающегося | Визуальный материал |\n|---|---|---|---|---|---|\n` +
     d.blocks.map((b, i) => `| ${i + 1} | ${b.t} | ${b.txt} | ${b.scr} | ${b.act} | ${b.vis} |`.replace(/\n/g, ' ')).join('\n') + '\n';
+  if (part === 'slides') return head + d.slides.map((x, i) => `## Слайд ${i + 1}. ${x.ic ? x.ic + ' ' : ''}${x.h}\n\n${x.md}\n${x.notes ? `\n> _Заметки докладчика:_ ${x.notes}\n` : ''}`).join('\n');
   if (part === 'test') return head + d.questions.map((q, i) => `### ${i + 1}. ${q.q}\n\n${q.a.map((a, j) => `- [${j === q.c ? 'x' : ' '}] ${a}`).join('\n')}\n\n_Пояснение:_ ${q.e || '—'}\n`).join('\n') + `\n## Критерии проверки\n\n${d.criteria.map(c => '- ' + c).join('\n')}\n`;
   const m = AR_MODELS.find(x => x.id === d.model) || AR_MODELS[0];
   return head + `**3D-модель:** ${m.em} ${m.name}${d.model === 'custom' ? ` (${d.prim}, цвет ${d.color})` : ''}\n**Маркер:** Hiro\n\n## ${d.title}\n\n${d.hint}\n\n**Вопрос:** ${d.q}\n\n**Учебное задание:** ${d.task}\n`;
@@ -279,6 +304,7 @@ function pkVideoProject(d) {   // проект EduVideo Builder из сцена�
 }
 function pkSend(part) {
   const d = PK.res.parts[part].d;
+  if (part === 'slides') return openViewer(Object.assign(pkResource('slides'), { id: 'pk-preview' }));
   if (part === 'inf') { go('inf'); infOpen(pkInfWork(d)); toast('Блоки загружены в шаблон «' + PK_INF[d.type] + '» — сохраните работу'); return; }
   if (part === 'video') {
     if (!canVid()) return toast('EduVideo Builder доступен преподавателям — войдите с ролью «Преподаватель»');
@@ -304,21 +330,32 @@ function pkSend(part) {
 /* Запись части пакета как ресурса каталога */
 function pkResource(part) {
   const P = PK.res.parts[part], d = P.d, T = pkTopic(), lvl = PK.res.meta.lvl, disc = pkDiscKey(), tags = ['пакет по теме', T.toLowerCase().slice(0, 40)].concat(P.src === 'ai' ? ['gemini'] : []);
-  const base = { disc, lvl, tags, updated: today() };
+  const base = { disc, lvl, tags, updated: today(), pack: { id: pkPackId(), topic: T, part } };
   if (part === 'card') return Object.assign(base, { fmt: 'manual', t: { ru: 'Конспект: ' + T }, d: { ru: 'Карточка ЦОР: цель, ключевые понятия, структура занятия, задание и критерии.' }, g: { ru: d.goal }, body: pkMd('card') });
   if (part === 'inf') { const w = pkInfWork(d); w.savedId = 'w' + Date.now() + Math.random().toString(36).slice(2, 5); w.ts = Date.now(); S.works = [w, ...S.works]; saveWorks();
     return Object.assign(base, { fmt: 'infographic', t: { ru: d.data.title }, d: { ru: 'Инфографика «' + PK_INF[d.type] + '» по теме «' + T + '».' }, g: { ru: 'Визуально структурировать учебный материал' }, work: clone(w), link: { mod: 'inf', workId: w.savedId } }); }
+  if (part === 'slides') return Object.assign(base, { fmt: 'slides', t: { ru: 'Презентация: ' + T }, d: { ru: `Презентация из ${d.slides.length} слайдов с заметками докладчика.` }, g: { ru: 'Объяснить новый материал по теме «' + T + '»' },
+    i: { ru: 'Листайте стрелками ← →, ⛶ — показ во весь экран. Заметки докладчика — в файле .md.' }, slides: d.slides.map(x => ({ h: x.h, ic: x.ic, md: x.md, notes: x.notes })) });
   if (part === 'video') return Object.assign(base, { fmt: 'video', t: { ru: 'Сценарий видео: ' + T }, d: { ru: evbType(d.type).name + ': каркас и раскадровка.' }, g: { ru: d.goal }, body: pkMd('video'), project: pkVideoProject(d), link: { mod: 'vid' } });
   if (part === 'test') return Object.assign(base, { fmt: 'test', t: { ru: 'Мини-тест: ' + T }, d: { ru: `Тест: ${d.questions.length} вопросов с пояснениями.` }, g: { ru: 'Проверить понимание темы «' + T + '»' },
     i: { ru: 'Ответьте на все вопросы и нажмите «Проверить». ' + d.criteria.join(' ') }, quiz: clone(d.questions), quizCfg: { shuffle: false, shuffleOpts: true, time: 0, pass: 70 } });
   return Object.assign(base, { fmt: 'ar', t: { ru: 'WebAR: ' + d.title }, d: { ru: d.hint }, g: { ru: d.q }, body: pkMd('ar'), link: { mod: 'ar', model: d.model } });
 }
+/* Пакет в каталоге: у всех ресурсов одного комплекта общий pack.id — в каталоге их можно выбрать одним фильтром */
+const pkPackId = () => PK.res.meta.id || (PK.res.meta.id = 'pk' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5));
 function pkToCatalog(parts) {
   if (!ME) return authOpen('login', tr('a_need_cat'));
   const bad = parts.filter(p => p === 'test' && PK.res.parts.test.d.questions.some(q => q.a.some(a => /^…/.test(a))));
-  parts.forEach(p => { addResource(pkResource(p)); PK.res.parts[p].saved = true; });
+  let upd = 0;
+  parts.forEach(p => {
+    const rec = pkResource(p), old = S.res.find(r => r.pack && r.pack.id === rec.pack.id && r.pack.part === p && r.author === UID);
+    if (old) { Object.keys(old).forEach(k => { if (!['id', 'author', 'status'].includes(k)) delete old[k]; }); Object.assign(old, rec); upd++; }   // повторное сохранение обновляет ресурс, а не дублирует
+    else addResource(rec);
+    PK.res.parts[p].saved = true;
+  });
+  if (upd) saveRes();
   pkSave(); pkRender();
-  toast(parts.length > 1 ? `В каталог ЦОР сохранено ресурсов: ${parts.length}` : 'Сохранено в каталог ЦОР');
+  toast((parts.length > 1 ? `В каталог ЦОР сохранено ресурсов: ${parts.length}` : 'Сохранено в каталог ЦОР') + (upd ? ` (обновлено: ${upd})` : '') + ' · пакет «' + pkTopic() + '»');
   if (bad.length) setTimeout(() => toast('⚠ В тесте остались заготовки «…» — допишите варианты в каталоге'), 2600);
 }
 
@@ -368,8 +405,17 @@ function pkPartHTML(part) {
       <textarea id="pk-opt-${i}" rows="${q.a.length}" data-pkq-opts="${i}">${esc(q.a.map((a, j) => (j === q.c ? '* ' : '') + a).join('\n'))}</textarea>
       <input data-pf="test" data-path="questions.${i}.e" value="${esc(q.e)}" placeholder="Пояснение к ответу" aria-label="Пояснение ${i + 1}" style="margin-top:6px"></div>`).join('')
     + `<button class="btn sm" data-pkq-add style="margin:4px 0 14px">＋ Вопрос</button>` + PK_FIELDS.test.map(f => pkFieldHTML(part, '', f, pkGetF(d, f[0], f[2]))).join('');
-  const send = { inf: '📊 В «Инфографику»', video: '🎬 В EduVideo Builder', test: '📝 В конструктор тестов', ar: '🕶 В генератор WebAR' }[part];
-  return `<article class="card pk-card" id="pk-c-${part}" style="--mod:var(${{ card: '--m-cat', inf: '--m-inf', video: '--m-vid', test: '--m-cls', ar: '--m-ar' }[part]})">
+  if (part === 'slides') fields = `<p class="muted" style="margin:0 0 8px">${d.slides.length} слайдов · содержимое — Markdown: «- » список, **жирный**, «> » вывод, | таблица |.</p>` +
+    d.slides.map((x, i) => `<details class="pk-slide" ${i < 2 ? 'open' : ''}><summary><b class="pk-qn">${i + 1}</b> <span>${esc(x.ic || '')} ${esc(x.h)}</span></summary>
+      <div class="row tight" style="align-items:center;flex-wrap:nowrap;margin-top:8px"><input data-pf="slides" data-path="slides.${i}.ic" value="${esc(x.ic || '')}" aria-label="Значок слайда ${i + 1}" style="width:58px;text-align:center">
+        <input data-pf="slides" data-path="slides.${i}.h" value="${esc(x.h)}" aria-label="Заголовок слайда ${i + 1}" style="flex:1">
+        <button class="btn sm" data-pks-mv="${i}" data-dir="-1" title="Выше" aria-label="Слайд ${i + 1} выше" ${i ? '' : 'disabled'}>↑</button><button class="btn sm" data-pks-mv="${i}" data-dir="1" title="Ниже" aria-label="Слайд ${i + 1} ниже" ${i < d.slides.length - 1 ? '' : 'disabled'}>↓</button>
+        <button class="btn sm bad" data-pks-del="${i}" title="Удалить слайд" aria-label="Удалить слайд ${i + 1}">✕</button></div>
+      <textarea data-pf="slides" data-path="slides.${i}.md" rows="${Math.min(9, Math.max(3, x.md.split('\n').length + 1))}" aria-label="Содержимое слайда ${i + 1}" style="margin-top:6px">${esc(x.md)}</textarea>
+      <input data-pf="slides" data-path="slides.${i}.notes" value="${esc(x.notes || '')}" placeholder="Заметки докладчика" aria-label="Заметки к слайду ${i + 1}" style="margin-top:6px"></details>`).join('')
+    + `<button class="btn sm" data-pks-add style="margin:8px 0 4px">＋ Слайд</button>`;
+  const send = { slides: '▶ Просмотр', inf: '📊 В «Инфографику»', video: '🎬 В EduVideo Builder', test: '📝 В конструктор тестов', ar: '🕶 В генератор WebAR' }[part];
+  return `<article class="card pk-card" id="pk-c-${part}" style="--mod:var(${{ card: '--m-cat', slides: '--m-pack', inf: '--m-inf', video: '--m-vid', test: '--m-cls', ar: '--m-ar' }[part]})">
     <header class="pk-ch"><h3>${F[1]} ${F[2]}</h3>${gemBadge(P.src)}${P.saved ? '<span class="tag">✓ в каталоге</span>' : ''}</header>
     ${P.src !== 'ai' && P.note ? `<p class="hint pk-note">${esc(P.note)}</p>` : ''}
     <div class="pk-fields">${fields}</div>
@@ -391,7 +437,7 @@ function pkResultHTML() {
 function pkRender() {
   const v = $('s-pack'); if (!v) return; const y = window.scrollY;
   v.innerHTML = `<div class="page-head"><div><div class="eyebrow">Генератор · ИИ + методические шаблоны</div><h1>⚡ Пакет ресурсов по теме</h1>
-    <p>За один проход — комплект к занятию: конспект ЦОР, инфографика, сценарий видео, мини-тест и идея WebAR. В центре — образовательная цель и действие обучающегося.</p></div></div>
+    <p>За один проход — комплект к занятию: конспект ЦОР, презентация, инфографика, сценарий видео, мини-тест и идея WebAR. В центре — образовательная цель и действие обучающегося.</p></div></div>
     ${pkFormHTML()}<div id="pk-res">${pkResultHTML()}</div>`;
   window.scrollTo(0, y);
 }
@@ -409,7 +455,7 @@ async function pkGenerate(only) {
     return `<span class="${s ? 'done' : ''}">${s ? (s === 'ai' ? '✨' : '📐') : '<span class="spin" aria-hidden="true"></span>'} ${F[2]}</span>`; }).join('')}</div>
     <p class="muted" style="margin:6px 0 0">${gemReady() ? 'Gemini генерирует части параллельно — обычно 10–40 секунд.' : 'Собираю методические заготовки по шаблонам…'}</p>`; };
   show();
-  if (!only) PK.res = { meta: { topic: T, disc: PK.disc, discName: pkDiscName(), lvl: PK.lvl, ts: Date.now(), note: '' }, parts: {} };
+  if (!only) PK.res = { meta: { id: 'pk' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), topic: T, disc: PK.disc, discName: pkDiscName(), lvl: PK.lvl, ts: Date.now(), note: '' }, parts: {} };
   const jobs = fm.map(p => PK_GEN[p](T, L, p === 'video' ? vt : infT).then(r => { state[p] = r.source; show(); PK.res.parts[p] = { src: r.source, note: r.note, d: r.data }; return r; }));
   const rs = await Promise.all(jobs);
   const fails = rs.filter(r => r.source !== 'ai');
@@ -437,6 +483,9 @@ async function pkGenerate(only) {
     if (q('#pk-alldl')) { const md = PK_FMTS.map(f => f[0]).filter(p => PK.res.parts[p]).map(pkMd).join('\n---\n\n'); return dl('komplekt-' + pkTopic().slice(0, 40) + '.md', md, 'text/markdown;charset=utf-8'); }
     if (q('#pk-clear')) { PK.res = null; pkSave(); return pkRender(); }
     if ((b = q('[data-pkq-del]'))) { const a = PK.res.parts.test.d.questions; if (a.length <= 1) return toast('Нужен хотя бы один вопрос'); a.splice(+b.dataset.pkqDel, 1); pkSave(); return pkRender(); }
+    if ((b = q('[data-pks-del]'))) { const a = PK.res.parts.slides.d.slides; if (a.length <= 1) return toast('Нужен хотя бы один слайд'); a.splice(+b.dataset.pksDel, 1); PK.res.parts.slides.saved = false; pkSave(); return pkRender(); }
+    if ((b = q('[data-pks-mv]'))) { const a = PK.res.parts.slides.d.slides, i = +b.dataset.pksMv, j = i + +b.dataset.dir; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; PK.res.parts.slides.saved = false; pkSave(); return pkRender(); }
+    if (q('[data-pks-add]')) { PK.res.parts.slides.d.slides.push({ h: 'Новый слайд', ic: '', md: '- Тезис\n- Тезис', notes: '' }); PK.res.parts.slides.saved = false; pkSave(); pkRender(); const ds = document.querySelectorAll('#pk-c-slides .pk-slide'); if (ds.length) { ds[ds.length - 1].open = true; ds[ds.length - 1].scrollIntoView({ block: 'center' }); } return; }
     if (q('[data-pkq-add]')) { PK.res.parts.test.d.questions.push({ q: 'Новый вопрос', a: ['Верный вариант', 'Неверный вариант', 'Неверный вариант'], c: 0, e: '' }); pkSave(); return pkRender(); }
   });
   root.addEventListener('change', e => {

@@ -630,7 +630,7 @@ td.pc.sub{color:var(--brand)}.bar.sm{height:6px;margin-bottom:3px}
 .slide .md{font-size:inherit;max-width:none;color:#2a3342}.slide .md table{font-size:.86em}.slide .md th{background:#eef1f8;color:#2a3342}.slide .md td,.slide .md th{border-color:#e2e6ee}
 .slide .md .tbl{border-color:#e2e6ee}.slide .md blockquote{background:#eef1fb;color:#24357a}
 .slide.title{justify-content:center;background:radial-gradient(700px 360px at 90% 10%,rgba(255,255,255,.2),transparent 60%),linear-gradient(130deg,#22378a,#4a4fd0 60%,#0e8a7d);color:#fff}
-.slide.title h2,.slide.title .md{color:#fff}.slide.title .slide-in{flex:0}.slide.title:before{display:none}.slide.title .slide-foot{color:rgba(255,255,255,.7)}
+.slide.title h2,.slide.title .md{color:#fff}.slide.title .slide-in{flex:0 1 auto}.slide.title:before{display:none}.slide.title .slide-foot{color:rgba(255,255,255,.7)}
 .slide-foot{display:flex;justify-content:space-between;font-size:clamp(.55rem,1.2cqw,.85rem);color:#8a93a3;padding:1.4% 0 2.2%}
 .deck-bar{display:flex;align-items:center;gap:8px;margin-top:10px}
 .deck:fullscreen .deck-bar{width:min(100%,153vh);margin:12px auto 0;color:#fff}
@@ -765,3 +765,13 @@ html.dark .tag.gem-ai{background:#183626;color:#7fd8a6}html.dark .tag.gem-tpl{ba
 .gem-own summary .muted{font-size:.84rem}
 .gem-link{display:flex;gap:8px;align-items:flex-start;font-size:.9rem;cursor:pointer}
 .gem-link input{margin-top:3px}
+/* Презентация в пакете и пакеты в каталоге */
+.pk-slide{padding:8px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;background:var(--surface-2)}
+.pk-slide>summary{cursor:pointer;display:flex;gap:8px;align-items:center;font-weight:600;list-style:none}
+.pk-slide>summary::-webkit-details-marker{display:none}
+.pk-slide[open]>summary{margin-bottom:2px}
+.pack-f label span{overflow-wrap:anywhere}
+.pack-f input{accent-color:var(--m-pack)}
+.tag.pack-tag{cursor:pointer;border:1px solid color-mix(in srgb,var(--m-pack) 40%,transparent);background:color-mix(in srgb,var(--m-pack) 10%,var(--surface));color:var(--text);font:inherit;font-size:.78rem;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tag.pack-tag:hover{border-color:var(--m-pack)}
+.pack-ban{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px 20px;justify-content:space-between;align-items:center;margin:0;border-left:4px solid var(--m-pack)}

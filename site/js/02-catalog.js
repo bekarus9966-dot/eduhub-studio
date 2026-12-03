@@ -2,7 +2,15 @@
 /* =========================================================
    2. МОДУЛЬ «КАТАЛОГ ЦОР» (функции ЦОР-портала + интеграция со студиями)
    ========================================================= */
-const CS = { q: '', sort: 'new', favOnly: false, f: { disc: [], fmt: [], lvl: [] } };
+const CS = { q: '', sort: 'new', favOnly: false, pack: '', f: { disc: [], fmt: [], lvl: [] } };
+/* Пакеты: ресурсы одного «⚡ Пакета по теме» связаны общим pack.id — их можно выбрать целиком или искать по отдельности */
+const canSeeRes = r => resStatus(r) === 'published' || isTeacher() || r.author === UID;
+function packList() {
+  const m = new Map();
+  S.res.forEach(r => { if (!r.pack || !r.pack.id || !canSeeRes(r)) return; const p = m.get(r.pack.id) || { id: r.pack.id, topic: r.pack.topic || loc(r.t), n: 0, upd: '' }; p.n++; if ((r.updated || '') > p.upd) p.upd = r.updated || ''; m.set(r.pack.id, p); });
+  return [...m.values()].sort((a, b) => b.upd.localeCompare(a.upd));
+}
+const packRes = id => S.res.filter(r => r.pack && r.pack.id === id && canSeeRes(r));
 const fmtOf = r => TAX.fmt[r.fmt] || { icon: '📄', ru: r.fmt };
 
 function visibleRes() {
@@ -11,11 +19,12 @@ function visibleRes() {
     if (CS.favOnly && !S.favs.includes(r.id)) return false;
     if (CS.mineOnly && (!UID || r.author !== UID)) return false;
     // модерация: неопубликованное видят автор и преподаватели (в облаке это дополнительно проверяет сервер)
-    if (resStatus(r) !== 'published' && !isTeacher() && r.author !== UID) return false;
+    if (!canSeeRes(r)) return false;
+    if (CS.pack && (!r.pack || r.pack.id !== CS.pack)) return false;
     if (CS.pendOnly && resStatus(r) !== 'pending') return false;
     for (const k of ['disc', 'fmt', 'lvl']) if (CS.f[k].length && !CS.f[k].includes(r[k])) return false;
     if (!q) return true;
-    return [...Object.values(r.t || {}), ...Object.values(r.d || {}), ...(r.tags || [])].join(' ').toLowerCase().includes(q); // поиск сразу по всем языкам
+    return [...Object.values(r.t || {}), ...Object.values(r.d || {}), ...(r.tags || []), r.pack ? r.pack.topic : ''].join(' ').toLowerCase().includes(q); // поиск сразу по всем языкам
   });
   if (CS.sort === 'new') list.sort((a, b) => (b.updated || '').localeCompare(a.updated || ''));
   if (CS.sort === 'old') list.sort((a, b) => (a.updated || '').localeCompare(b.updated || ''));
@@ -29,7 +38,11 @@ function renderFilters() {
     const n = S.res.filter(r => r[key] === id).length;
     return `<label><input type="checkbox" data-key="${key}" value="${id}" ${CS.f[key].includes(id) ? 'checked' : ''}><span>${l.icon ? l.icon + ' ' : ''}${esc(l[S.lang] || l.ru)} <small>(${n})</small></span></label>`;
   }).join('')}</fieldset>`;
-  $('filters').innerHTML = group('disc', tr('disc')) + group('fmt', tr('fmt')) + group('lvl', tr('lvl')) +
+  const packs = packList(); if (CS.pack && !packs.some(p => p.id === CS.pack)) CS.pack = '';
+  const packG = `<fieldset class="pack-f"><legend>📦 Пакеты по темам</legend>${packs.length
+    ? `<label><input type="radio" name="packF" data-pack="" ${CS.pack ? '' : 'checked'}><span>Все ресурсы</span></label>` + packs.map(p => `<label><input type="radio" name="packF" data-pack="${esc(p.id)}" ${CS.pack === p.id ? 'checked' : ''}><span>${esc(p.topic)} <small>(${p.n})</small></span></label>`).join('')
+    : '<p class="hint" style="margin:0">Пока нет пакетов. Соберите комплект в «⚡ Пакет по теме» и сохраните его в каталог.</p>'}</fieldset>`;
+  $('filters').innerHTML = packG + group('disc', tr('disc')) + group('fmt', tr('fmt')) + group('lvl', tr('lvl')) +
     `<label style="margin-bottom:4px"><input type="checkbox" id="favOnly" ${CS.favOnly ? 'checked' : ''}> ♥ ${tr('favOnly')}</label>` +
     (ME ? `<label style="margin-bottom:4px"><input type="checkbox" id="mineOnly" ${CS.mineOnly ? 'checked' : ''}> 👤 ${tr('mineOnly')} <small>(${S.res.filter(r => r.author === UID).length})</small></label>` : '') +
     (isTeacher() ? `<label style="margin-bottom:10px"><input type="checkbox" id="pendOnly" ${CS.pendOnly ? 'checked' : ''}> ⏳ ${tr('pendOnly')} <small>(${S.res.filter(r => resStatus(r) === 'pending').length})</small></label>` : '<div style="height:6px"></div>') +
@@ -43,16 +56,25 @@ function resCard(r) {
   return `<article class="res ${st !== 'published' ? 'st-' + st : ''}"><div class="res-top"><div class="res-ico" title="${esc(f[L] || f.ru)}">${f.icon}</div><div style="min-width:0"><h3>${esc(loc(r.t))}</h3><div class="sub">${esc((TAX.disc[r.disc] || {})[L] || '')}</div>${starsHTML(rt.avg, rt.n)}</div></div>
     ${st === 'pending' ? `<div class="mod-badge">⏳ ${tr('st_pending')}</div>` : st === 'rejected' ? `<div class="mod-badge bad">⛔ ${tr('st_rejected')}${r.modNote ? ': ' + esc(r.modNote) : ''}</div>` : ''}
     <p class="desc">${esc(loc(r.d))}</p>
-    <div class="chips" style="gap:5px"><span class="tag">${esc(f[L] || f.ru)}</span><span class="tag">${esc((TAX.lvl[r.lvl] || {})[L] || '')}</span>${(r.tags || []).slice(0, 2).map(t => `<span class="tag g">#${esc(t)}</span>`).join('')}</div>
+    <div class="chips" style="gap:5px"><span class="tag">${esc(f[L] || f.ru)}</span><span class="tag">${esc((TAX.lvl[r.lvl] || {})[L] || '')}</span>${r.pack && r.pack.id ? `<button class="tag pack-tag" data-act="pack" data-pack="${esc(r.pack.id)}" title="Показать весь пакет по теме">📦 ${esc(t60(r.pack.topic))}</button>` : (r.tags || []).slice(0, 2).map(t => `<span class="tag g">#${esc(t)}</span>`).join('')}</div>
     <small>${tr('updated')}: ${date}</small>
     <div class="acts"><button class="btn p grow" data-act="view" data-id="${r.id}">${tr('view')}</button><button class="btn ok" data-act="download" data-id="${r.id}" title="${tr('download')}">⬇</button><button class="btn fav ${fav ? 'on' : ''}" data-act="fav" data-id="${r.id}" aria-pressed="${fav}" title="${fav ? tr('unfav') : tr('fav')}">${fav ? '♥' : '♡'}</button></div>
     ${isTeacher() && st === 'pending' ? `<div class="acts"><button class="btn sm ok grow" data-act="approve" data-id="${r.id}">✓ ${tr('approve')}</button><button class="btn sm bad grow" data-act="reject" data-id="${r.id}">✕ ${tr('reject')}</button></div>` : ''}
     ${S.admin ? `<div class="acts"><button class="btn sm grow" data-act="edit" data-id="${r.id}">✎ ${tr('edit')}</button><button class="btn sm bad grow" data-act="del" data-id="${r.id}">🗑 ${tr('del')}</button></div>` : ''}</article>`;
 }
 function renderCatGrid() {
-  const l = visibleRes();
+  const l = visibleRes(), P = CS.pack && packList().find(p => p.id === CS.pack);
   $('catCount').textContent = tr('found').replace('{n}', l.length);
-  $('catGrid').innerHTML = l.length ? l.map(resCard).join('') : `<div class="empty">${tr('empty')}</div>`;
+  const ban = P ? `<div class="pack-ban card"><div><div class="eyebrow">📦 Пакет по теме</div><h3 style="margin:2px 0">${esc(P.topic)}</h3>
+    <p class="muted" style="margin:0">${P.n} ${P.n % 10 === 1 && P.n % 100 !== 11 ? 'ресурс' : P.n % 10 >= 2 && P.n % 10 <= 4 && (P.n % 100 < 10 || P.n % 100 >= 20) ? 'ресурса' : 'ресурсов'} комплекта: ${[...new Set(packRes(P.id).map(r => fmtOf(r).icon + ' ' + (fmtOf(r)[S.lang] || fmtOf(r).ru)))].map(esc).join(' · ')}</p></div>
+    <div class="row tight"><button class="btn ok" data-act="packdl">⬇ Весь пакет (.md)</button><button class="btn" data-act="packoff">✕ Все ресурсы</button></div></div>` : '';
+  $('catGrid').innerHTML = ban + (l.length ? l.map(resCard).join('') : `<div class="empty">${tr('empty')}</div>`);
+}
+function packFilter(id) { CS.pack = id || ''; if (CUR !== 'cat') go('cat'); renderFilters(); renderCatGrid(); if (id) $('catGrid').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+function packDownload(id) {
+  const P = packList().find(p => p.id === id); if (!P) return;
+  const md = packRes(id).map(r => resMd(r) || `# ${loc(r.t)}\n\n${loc(r.d)}\n\n_${fmtOf(r).ru}: откройте ресурс в каталоге или скачайте его отдельно._\n`).join('\n---\n\n');
+  dl('paket-' + P.topic.replace(/[<>:"/\\|?*]/g, ' ').slice(0, 40).trim() + '.md', `# 📦 Пакет: ${P.topic}\n\n` + md, 'text/markdown;charset=utf-8');
 }
 function renderCat() {
   socLoadRatings();
@@ -65,15 +87,19 @@ $('sort').onchange = e => { CS.sort = e.target.value; renderCatGrid(); };
 $('addBtn').onclick = () => openForm();
 $('filterToggle').onclick = () => $('filters').classList.toggle('collapsed');
 $('filters').addEventListener('change', e => {
-  if (e.target.id === 'favOnly') CS.favOnly = e.target.checked;
+  if (e.target.name === 'packF') CS.pack = e.target.dataset.pack;
+  else if (e.target.id === 'favOnly') CS.favOnly = e.target.checked;
   else if (e.target.id === 'mineOnly') CS.mineOnly = e.target.checked;
   else if (e.target.id === 'pendOnly') CS.pendOnly = e.target.checked;
   else if (e.target.dataset.key) { const a = CS.f[e.target.dataset.key], v = e.target.value; CS.f[e.target.dataset.key] = e.target.checked ? [...a, v] : a.filter(x => x !== v); }
   renderCatGrid();
 });
-$('filters').addEventListener('click', e => { if (e.target.id === 'resetBtn') { CS.f = { disc: [], fmt: [], lvl: [] }; CS.favOnly = false; CS.mineOnly = false; CS.pendOnly = false; CS.q = ''; $('catSearch').value = ''; renderFilters(); renderCatGrid(); } });
+$('filters').addEventListener('click', e => { if (e.target.id === 'resetBtn') { CS.f = { disc: [], fmt: [], lvl: [] }; CS.pack = ''; CS.favOnly = false; CS.mineOnly = false; CS.pendOnly = false; CS.q = ''; $('catSearch').value = ''; renderFilters(); renderCatGrid(); } });
 $('catGrid').addEventListener('click', e => {
   const b = e.target.closest('button[data-act]'); if (!b) return;
+  if (b.dataset.act === 'pack') return packFilter(b.dataset.pack);
+  if (b.dataset.act === 'packoff') return packFilter('');
+  if (b.dataset.act === 'packdl') return packDownload(CS.pack);
   const id = +b.dataset.id, r = S.res.find(x => x.id === id); if (!r) return;
   const a = b.dataset.act;
   if (a === 'fav' && !ME) return authOpen('login', tr('a_need_fav'));
@@ -96,12 +122,16 @@ function addResource(o) {
 /* ---------- Скачивание ---------- */
 function downloadRes(r) {
   if (r.url) { const a = document.createElement('a'); a.href = r.url; a.target = '_blank'; a.rel = 'noopener'; if (r.url.startsWith('data:')) a.download = r.fileName || 'resource'; document.body.appendChild(a); a.click(); a.remove(); return; }
-  if (r.body || r.quiz || r.slides || r.lab) return dl((loc(r.t) || 'resource').slice(0, 60) + '.md', `# ${loc(r.t)}\n\n${loc(r.d)}\n\n` +
-    (r.slides ? r.slides.map((s, i) => `## Слайд ${i + 1}. ${s.h}\n\n${s.md || ''}\n`).join('\n') + '\n' : '') +
-    (r.lab ? '## Практикум\n\n' + r.lab.steps.map((s, i) => `### ${i + 1}. ${s.h}\n\n${s.md}\n`).join('\n') + '\n' : '') + `${r.body || ''}\n` +
-    (r.quiz ? '\n## Тест\n\n' + r.quiz.map((q, n) => `${n + 1}. ${q.q}\n${q.a.map((a, k) => `   ${'абвгде'[k]}) ${a}`).join('\n')}`).join('\n\n') + '\n\n## Ответы\n\n' + r.quiz.map((q, n) => `${n + 1} — ${'абвгде'[q.c]}${q.e ? ' (' + q.e + ')' : ''}`).join('\n') : ''), 'text/markdown;charset=utf-8');
+  const m = resMd(r); if (m) return dl((loc(r.t) || 'resource').slice(0, 60) + '.md', m, 'text/markdown;charset=utf-8');
   if (r.work) return dl('infographic.json', JSON.stringify({ app: 'infourok', v: 1, works: [r.work] }, null, 1), 'application/json');
   dl('passport-' + r.id + '.json', JSON.stringify(r, null, 1), 'application/json');
+}
+function resMd(r) {
+  if (r.body || r.quiz || r.slides || r.lab) return `# ${loc(r.t)}\n\n${loc(r.d)}\n\n` +
+    (r.slides ? r.slides.map((s, i) => `## Слайд ${i + 1}. ${s.h}\n\n${s.md || ''}\n${s.notes ? `\n> _Заметки докладчика:_ ${s.notes}\n` : ''}`).join('\n') + '\n' : '') +
+    (r.lab ? '## Практикум\n\n' + r.lab.steps.map((s, i) => `### ${i + 1}. ${s.h}\n\n${s.md}\n`).join('\n') + '\n' : '') + `${r.body || ''}\n` +
+    (r.quiz ? '\n## Тест\n\n' + r.quiz.map((q, n) => `${n + 1}. ${q.q}\n${q.a.map((a, k) => `   ${'абвгде'[k]}) ${a}`).join('\n')}`).join('\n\n') + '\n\n## Ответы\n\n' + r.quiz.map((q, n) => `${n + 1} — ${'абвгде'[q.c]}${q.e ? ' (' + q.e + ')' : ''}`).join('\n') : '');
+  return '';
 }
 
 /* ---------- Упрощённая разметка конспектов ----------
@@ -656,6 +686,7 @@ function openViewer(id, ctx) {
     <div style="display:grid;gap:22px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));margin-top:18px"><div style="grid-column:span 2;min-width:0">${sec(tr('desc'), loc(r.d))}${sec(tr('goal'), loc(r.g))}${sec(tr('instr'), loc(r.i))}</div>
     <aside class="card" style="margin:0;background:var(--surface-2);box-shadow:none;height:fit-content">${row(tr('disc'), (TAX.disc[r.disc] || {})[L])}${row(tr('fmt'), f[L] || f.ru)}${row(tr('audience'), (TAX.lvl[r.lvl] || {})[L])}${row(tr('updated'), date)}
     <div style="margin-bottom:12px"><small>${tr('tagsL')}</small><div class="chips" style="gap:5px;margin-top:4px">${(r.tags || []).map(t => `<span class="tag">#${esc(t)}</span>`).join('')}</div></div>
+    ${r.pack && r.pack.id && typeof r.id === 'number' && packRes(r.pack.id).length > 1 ? `<button class="btn" style="width:100%;margin-bottom:8px;--mod:var(--m-pack)" data-m="pack" data-id="${r.id}" title="Все ресурсы этого пакета в каталоге">📦 Весь пакет «${esc(t60(r.pack.topic))}» (${packRes(r.pack.id).length})</button>` : ''}
     ${lk}${ME && ME.role === 'teacher' && typeof r.id === 'number' ? `<button class="btn" style="width:100%;margin-bottom:8px" data-m="toclass" data-id="${r.id}">👥 Добавить в класс</button>` : ''}<button class="btn ok" style="width:100%" data-m="download" data-id="${r.id}">⬇ ${tr('download')}</button>
     ${S.admin && r.quiz && typeof r.id === 'number' ? `<button class="btn" style="width:100%;margin-top:8px" data-m="tb" data-id="${r.id}">📝 Открыть в конструкторе тестов</button>` : ''}
     ${isTeacher() && typeof r.id === 'number' ? `<button class="btn" style="width:100%;margin-top:8px" data-m="scorm" data-id="${r.id}" title="Пакет SCORM 1.2 для Moodle и других LMS">📦 SCORM для LMS</button>` : ''}
@@ -669,6 +700,7 @@ $('modal').addEventListener('click', e => {
   const b = e.target.closest('[data-m]'); if (!b) return;
   const id = +b.dataset.id, r = S.res.find(x => x.id === id) || (CUR_ITEM && String(CUR_ITEM.id) === b.dataset.id ? CUR_ITEM : null);
   if (b.dataset.m === 'download' && r) downloadRes(r);
+  if (b.dataset.m === 'pack' && r && r.pack) { closeModal(); packFilter(r.pack.id); }
   if (b.dataset.m === 'toclass' && r) toClassDialog(r);
   if (b.dataset.m === 'scorm' && r) scormExport(r);
   if (b.dataset.m === 'tb' && r) testBuilder(r.id);
