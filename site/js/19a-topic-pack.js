@@ -342,7 +342,7 @@ function pkFormHTML() {
       <div class="field ${PK.fmts.includes('inf') ? '' : 'hide'}" id="pk-itw"><label class="f" for="pk-it">Шаблон инфографики</label><select id="pk-it"><option value="auto">Авто — по смыслу темы</option>${Object.entries(PK_INF).map(([k, n]) => `<option value="${k}" ${PK.infType === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
     </div>
     <div class="row tight" style="align-items:center"><button class="btn p lg" id="pk-go">⚡ Сгенерировать комплект</button>
-      <span class="muted" id="pk-mode">${gemReady() ? '✨ Режим: Gemini (' + esc(GEM.model) + ')' : '📐 Режим: локальный шаблон — <button class="linkbtn" id="pk-key">подключить Gemini</button>'}</span></div>
+      <span class="muted" id="pk-mode">${gemModeLabel()}${gemReady() ? '' : ' — <button class="linkbtn" id="pk-key">' + (CLOUD && !ME ? 'войдите или подключите свой ключ' : 'подключить Gemini') + '</button>'}</span></div>
     <div id="pk-prog" class="hide" role="status" aria-live="polite"></div></div>`;
 }
 function pkPartHTML(part) {
@@ -380,7 +380,7 @@ function pkPartHTML(part) {
       <button class="btn sm p" data-pkcat="${part}">📚 В каталог</button></footer></article>`;
 }
 function pkResultHTML() {
-  if (!PK.res) return `<div class="empty pk-empty"><div style="font-size:2.2rem">⚡</div><p><b>Комплект ещё не собран.</b><br>Укажите тему, выберите форматы и нажмите «Сгенерировать комплект».<br><span class="muted">Без ключа Gemini платформа соберёт структурированные методические заготовки по шаблонам.</span></p></div>`;
+  if (!PK.res) return `<div class="empty pk-empty"><div style="font-size:2.2rem">⚡</div><p><b>Комплект ещё не собран.</b><br>Укажите тему, выберите форматы и нажмите «Сгенерировать комплект».<br><span class="muted">${gemReady() ? 'Генерирует Gemini; если ИИ не ответит — платформа соберёт методические заготовки по шаблонам.' : 'Сейчас ИИ недоступен — платформа соберёт структурированные методические заготовки по шаблонам.'}</span></p></div>`;
   const M = PK.res.meta, parts = PK_FMTS.map(f => f[0]).filter(p => PK.res.parts[p]), ai = parts.filter(p => PK.res.parts[p].src === 'ai').length;
   return `<div class="pk-sum card"><div><div class="eyebrow">Комплект к занятию</div><h2 style="margin:2px 0 4px">${esc(M.topic)}</h2>
       <p class="muted" style="margin:0">${esc(M.discName)} · ${PK_LVL[M.lvl][0]} · ${new Date(M.ts).toLocaleString('ru-RU')} · ${ai === parts.length ? '✨ всё сгенерировано Gemini' : ai ? `✨ Gemini: ${ai} из ${parts.length}, остальное — шаблон` : '📐 шаблонный режим'}</p>
@@ -413,7 +413,7 @@ async function pkGenerate(only) {
   const jobs = fm.map(p => PK_GEN[p](T, L, p === 'video' ? vt : infT).then(r => { state[p] = r.source; show(); PK.res.parts[p] = { src: r.source, note: r.note, d: r.data }; return r; }));
   const rs = await Promise.all(jobs);
   const fails = rs.filter(r => r.source !== 'ai');
-  PK.res.meta.note = !gemReady() ? 'Ключ Gemini не указан: все части собраны по методическим шаблонам — места «…» заполните по содержанию темы.'
+  PK.res.meta.note = !gemReady() ? gemWhyOff() + '. Все части собраны по методическим шаблонам — места «…» заполните по содержанию темы.'
     : fails.length ? (fails[0].note || '') : '';
   if (only) PK.res.meta.ts = Date.now();
   pkSave(); btn.disabled = false; pkRender();

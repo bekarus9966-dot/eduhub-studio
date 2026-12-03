@@ -42,7 +42,7 @@ function infAiDialog() {
     <div class="field"><label class="f" for="infAiT">Тема *</label><input id="infAiT" value="${esc(guess)}" placeholder="Например: Фотосинтез" data-autofocus required></div>
     <div class="row"><div class="field"><label class="f" for="infAiL">Аудитория</label><select id="infAiL">${Object.entries(PK_LVL).map(([k, l]) => `<option value="${k}">${l[0]}</option>`).join('')}</select></div>
       <div class="field"><label class="f" for="infAiN">Пожелания (необязательно)</label><input id="infAiN" placeholder="Например: акцент на ошибках учеников"></div></div>
-    ${gemReady() ? '' : `<div class="notice warn" style="margin-bottom:12px">Ключ Gemini не указан. ${PK_INF[w.type] ? 'Будет собрана методическая заготовка по шаблону.' : 'Для этого шаблона без ИИ будет обновлён только заголовок.'} <button type="button" class="linkbtn" id="infAiKey">Подключить Gemini</button></div>`}
+    ${gemReady() ? '' : `<div class="notice warn" style="margin-bottom:12px">${esc(gemWhyOff())}. ${PK_INF[w.type] ? 'Будет собрана методическая заготовка по шаблону.' : 'Для этого шаблона без ИИ будет обновлён только заголовок.'} <button type="button" class="linkbtn" id="infAiKey">Подключить Gemini</button></div>`}
     <div class="row tight" style="justify-content:flex-end"><button type="button" class="btn" data-close>Отмена</button><button class="btn p" type="submit" id="infAiGo">✨ Сгенерировать блоки</button></div></form>`);
   if ($('infAiKey')) $('infAiKey').onclick = gemOpen;
   $('infAiF').onsubmit = e => {
@@ -80,7 +80,7 @@ async function evbGemFill(btn) {
   if (!V.topic.trim() || !V.goal.trim()) { V.tab = 'base'; evbRender(); return toast('Сначала заполните тему и образовательную цель в разделе «Основа»'); }
   if (!V.blocks.length) evbMakeTemplate();
   if (!gemReady()) {
-    openModal(`${dlgHead('✨ Заполнение через Gemini')}<div class="dlg-body"><div class="notice warn">Ключ Gemini не указан — ИИ-заполнение недоступно.</div>
+    openModal(`${dlgHead('✨ Заполнение через Gemini')}<div class="dlg-body"><div class="notice warn">${esc(gemWhyOff())} — ИИ-заполнение сейчас недоступно.</div>
       <p>Без ИИ каркас и раскадровка уже собраны по педагогическому шаблону вида «${esc(evbType(V.type).name)}»: черновики реплик, подсказки «что на экране» и действия обучающегося. Дополните их вручную.</p>
       <div class="row tight" style="justify-content:flex-end"><button class="btn" data-close>Понятно</button><button class="btn p" id="evbGemKey">🔑 Подключить Gemini</button></div></div>`);
     $('evbGemKey').onclick = gemOpen; evbRender(); return;
@@ -110,7 +110,7 @@ async function evbGemFill(btn) {
 function evbGemBar() {
   return `<div class="gem-bar"><button class="btn p" data-evb="gem">✨ Заполнить каркас и раскадровку через Gemini</button>
     ${V.gemUndo ? '<button class="btn" data-evb="gemundo">↶ Вернуть прежние блоки</button>' : ''}
-    <span class="muted">${gemReady() ? 'Модель: ' + esc(GEM.model) + '. Количество и порядок блоков сохранятся.' : 'Без ключа — шаблонный режим. <button class="linkbtn" data-evb="gemkey">Подключить Gemini</button>'}</span></div>`;
+    <span class="muted">${gemReady() ? gemModeLabel() + '. Количество и порядок блоков сохранятся.' : esc(gemWhyOff()) + '. <button class="linkbtn" data-evb="gemkey">Настроить ИИ</button>'}</span></div>`;
 }
 /* Кнопка появляется в разделах «Каркас» и «Раскадровка» */
 const _evbFrameView = evbFrameView, _evbSbView = evbSbView;
@@ -143,7 +143,7 @@ async function arGem(btn) {
   const box = document.createElement('div'); box.className = 'gem-bar ar-gem';
   box.innerHTML = `<div class="row" style="width:100%"><div class="field" style="flex:2 1 260px"><label class="f" for="gtopic">Тема для AR-сцены</label><input id="gtopic" placeholder="Например: строение атома углерода"></div>
     <div class="field"><label class="f" for="gaud">Аудитория</label><select id="gaud">${Object.entries(PK_LVL).map(([k, l]) => `<option value="${k}">${l[0]}</option>`).join('')}</select></div></div>
-    <div class="row tight" style="align-items:center"><button class="btn p" id="gGem">✨ Сгенерировать тему, подсказку и вопрос</button><span id="gstat" class="muted">${gemReady() ? '' : 'Без ключа Gemini модель и подсказка подбираются по ключевым словам темы.'}</span></div>`;
+    <div class="row tight" style="align-items:center"><button class="btn p" id="gGem">✨ Сгенерировать тему, подсказку и вопрос</button><span id="gstat" class="muted">${gemReady() ? '' : 'Если ИИ недоступен, модель и подсказка подбираются по ключевым словам темы.'}</span></div>`;
   card.querySelector('p.muted').after(box);
   $('gGem').onclick = () => arGem($('gGem'));
   $('gtopic').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); arGem($('gGem')); } });

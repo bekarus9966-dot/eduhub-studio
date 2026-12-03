@@ -759,3 +759,9 @@ html.dark .tag.gem-ai{background:#183626;color:#7fd8a6}html.dark .tag.gem-tpl{ba
 .pk-acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-top:12px;margin-top:6px;border-top:1px solid var(--line)}
 .pk-dl{display:inline-flex;gap:4px;align-items:center;color:var(--muted);font-size:.85rem;margin-right:auto}
 @media(max-width:640px){.pk-acts .btn{flex:1 1 auto}.pk-dl{width:100%}}
+/* Окно «🔑 Gemini»: блок «Свой ключ» */
+.gem-own{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-top:4px;background:var(--surface-2)}
+.gem-own summary{cursor:pointer;line-height:1.5}
+.gem-own summary .muted{font-size:.84rem}
+.gem-link{display:flex;gap:8px;align-items:flex-start;font-size:.9rem;cursor:pointer}
+.gem-link input{margin-top:3px}

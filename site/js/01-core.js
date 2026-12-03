@@ -16,7 +16,7 @@ let sb = null;
 try { if (CFG.supabaseUrl && CFG.supabaseAnonKey && window.supabase) sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey); } catch (e) { console.warn('Supabase:', e); }
 const CLOUD = !!sb;                     // true — аккаунты и данные в облаке Supabase
 const PER_USER = new Set(['eh_favs', 'eh_works', 'eh_arlog', 'eh_video', 'eh_hist', 'eh_act', 'eh_admin',
-  'eh_quiz', 'eh_lab', 'eh_code', 'eh_deriv', 'eh_sql', 'eh_qbank', 'eh_notify', 'eh_pack']);   // результаты тестов, практикумов, тренажёров, банк вопросов
+  'eh_quiz', 'eh_lab', 'eh_code', 'eh_deriv', 'eh_sql', 'eh_qbank', 'eh_notify', 'eh_pack', 'eh_gemkey']);   // eh_gemkey — свой ключ Gemini, привязанный к аккаунту   // результаты тестов, практикумов, тренажёров, банк вопросов
 let UID = null, ME = null;              // id и запись текущего пользователя (null — гость)
 const nsKey = k => (UID && PER_USER.has(k)) ? k + '@' + UID : k;
 const store = {
@@ -230,7 +230,7 @@ function applyStatic() {
   $('roleBtn').classList.toggle('hide', !(ME && ME.role === 'teacher'));
   $('addBtn').classList.toggle('hide', !S.admin);
   $('tbBtn').classList.toggle('hide', !S.admin);
-  renderAcc();
+  renderAcc(); if (typeof gemHeadUI === 'function') gemHeadUI(false);
   $('themeBtn').textContent = S.dark ? '☀️' : '🌙';
   const mt = document.querySelector('meta[name=theme-color]'); if (mt) mt.content = S.dark ? '#10141b' : '#2f4b9a';
 }
