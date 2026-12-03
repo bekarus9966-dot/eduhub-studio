@@ -793,7 +793,7 @@ html.dark .tag.gem-ai{background:#183626;color:#7fd8a6}html.dark .tag.gem-tpl{ba
 .src-prev{margin:6px 0 0;padding-left:0;list-style:none;display:grid;gap:6px;max-height:340px;overflow:auto}
 .src-prev li{padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2)}
 .src-snip{font-size:.8rem;color:var(--muted);margin-top:3px}
-.src-refs{margin:10px 0 4px;padding:10px 12px;border-left:3px solid var(--m-pack);background:var(--surface-2);border-radius:0 10px 10px 0}
+.src-refs{margin:10px 0 4px;padding:10px 12px;border:1px solid color-mix(in srgb,var(--m-pack) 30%,var(--line));background:color-mix(in srgb,var(--m-pack) 5%,var(--surface-2));border-radius:10px}
 .src-refs ol{margin:6px 0 4px;padding-left:28px}
 .src-refs li{margin:2px 0;font-size:.9rem}
 .tag.src-tag{background:color-mix(in srgb,var(--m-pack) 12%,var(--surface));color:var(--text)}
