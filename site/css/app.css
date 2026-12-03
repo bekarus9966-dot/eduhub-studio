@@ -775,3 +775,25 @@ html.dark .tag.gem-ai{background:#183626;color:#7fd8a6}html.dark .tag.gem-tpl{ba
 .tag.pack-tag{cursor:pointer;border:1px solid color-mix(in srgb,var(--m-pack) 40%,transparent);background:color-mix(in srgb,var(--m-pack) 10%,var(--surface));color:var(--text);font:inherit;font-size:.78rem;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tag.pack-tag:hover{border-color:var(--m-pack)}
 .pack-ban{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px 20px;justify-content:space-between;align-items:center;margin:0;border-left:4px solid var(--m-pack)}
+/* Источники информации для генерации */
+.src-box{border:1px solid var(--line);border-radius:12px;padding:10px 14px 14px;margin:0 0 14px}
+.src-box>legend{padding:0 6px}
+.src-modes{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.src-mode,.src-book{display:flex;gap:9px;align-items:flex-start;padding:9px 11px;border:1px solid var(--line);border-radius:10px;cursor:pointer;background:var(--surface)}
+.src-mode.on,.src-book.on{border-color:var(--m-pack);background:color-mix(in srgb,var(--m-pack) 7%,var(--surface))}
+.src-mode input,.src-book input{margin-top:3px;accent-color:var(--m-pack)}
+.src-mode small,.src-book small{display:block;color:var(--muted);font-size:.8rem;margin-top:2px}
+.src-book .src-note{color:var(--warn,#9a6700)}
+#src-pick{display:grid;gap:12px 18px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));margin-top:12px}
+#src-pick>.row,#src-prevbox{grid-column:1/-1}
+.src-col{display:flex;flex-direction:column;gap:8px;min-width:0}
+.src-h{font-weight:700;font-size:.9rem}
+.src-own{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.src-own li{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2)}
+.src-prev{margin:6px 0 0;padding-left:0;list-style:none;display:grid;gap:6px;max-height:340px;overflow:auto}
+.src-prev li{padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2)}
+.src-snip{font-size:.8rem;color:var(--muted);margin-top:3px}
+.src-refs{margin:10px 0 4px;padding:10px 12px;border-left:3px solid var(--m-pack);background:var(--surface-2);border-radius:0 10px 10px 0}
+.src-refs ol{margin:6px 0 4px;padding-left:28px}
+.src-refs li{margin:2px 0;font-size:.9rem}
+.tag.src-tag{background:color-mix(in srgb,var(--m-pack) 12%,var(--surface));color:var(--text)}

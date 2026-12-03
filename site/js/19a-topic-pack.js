@@ -135,7 +135,8 @@ const PK_TPL = {
    2. ЗАПРОСЫ К GEMINI И ПРОВЕРКА ОТВЕТОВ
    validate возвращает нормализованные данные или null (тогда — шаблон).
    ========================================================= */
-const pkCtx = (T, L) => `Предмет: ${pkDiscName()}. Тема: «${T}». Аудитория: ${L[0].toLowerCase()} (длительность занятия ${L[3]} мин).`;
+let PK_SRCRUN = null;   // источники текущей генерации: { ctx, mode } (см. 19c-sources.js)
+const pkCtx = (T, L) => `Предмет: ${pkDiscName()}. Тема: «${T}». Аудитория: ${L[0].toLowerCase()} (длительность занятия ${L[3]} мин).` + (PK_SRCRUN ? srcPrompt(PK_SRCRUN.ctx, PK_SRCRUN.mode) : '');
 /* Проверка блоков инфографики конкретного типа */
 function pkInfValid(type, o) {
   if (!o || typeof o !== 'object') return null;
@@ -266,7 +267,8 @@ function pkInfConvert(from, to, d) {
 /* =========================================================
    4. ЭКСПОРТ: Markdown / текст / JSON для каждой части
    ========================================================= */
-function pkMd(part) {
+function pkMd(part) { const P = PK.res.parts[part]; return pkMd0(part) + srcRefsMd(P.refs); }
+function pkMd0(part) {
   const P = PK.res.parts[part], d = P.d, T = pkTopic(), head = `# ${PK_FMTS.find(f => f[0] === part)[2]}: ${T}\n\n_${pkDiscName()} · ${pkLv()[0]}_\n\n`;
   if (part === 'card') return head + `## Образовательная цель\n\n${d.goal}\n\n## Ключевые понятия\n\n${d.concepts.map(c => `- **${c.term}** — ${c.def}`).join('\n')}\n\n` +
     `## Структура занятия\n\n| Этап | Мин | Действие обучающегося |\n|---|---|---|\n${d.structure.map(s => `| ${s.stage} | ${s.min} | ${s.act} |`).join('\n')}\n\n## Задание\n\n${d.task}\n\n## Критерии оценивания\n\n${d.criteria.map(c => '- ' + c).join('\n')}\n`;
@@ -285,7 +287,7 @@ function pkMd(part) {
 const pkTxt = md => md.replace(/^#+\s*/gm, '').replace(/\*\*/g, '').replace(/(^|\s)_([^_\n]+)_/g, '$1$2').replace(/^\|[-| ]+\|$/gm, '').replace(/^\| ?|\s?\|$/gm, '').replace(/ \| /g, ' — ');
 function pkDownload(part, ext) {
   const name = `${part}-${pkTopic().replace(/[<>:"/\\|?*]/g, ' ').slice(0, 40).trim()}.${ext}`, md = pkMd(part);
-  if (ext === 'json') dl(name, JSON.stringify({ app: 'eduhub-pack', part, topic: pkTopic(), disc: pkDiscName(), lvl: pkLv()[0], source: PK.res.parts[part].src, data: PK.res.parts[part].d }, null, 1), 'application/json');
+  if (ext === 'json') dl(name, JSON.stringify({ app: 'eduhub-pack', part, topic: pkTopic(), disc: pkDiscName(), lvl: pkLv()[0], source: PK.res.parts[part].src, sources: PK.res.parts[part].refs || [], data: PK.res.parts[part].d }, null, 1), 'application/json');
   else dl(name, ext === 'md' ? md : pkTxt(md), ext === 'md' ? 'text/markdown;charset=utf-8' : 'text/plain;charset=utf-8');
 }
 
@@ -331,6 +333,7 @@ function pkSend(part) {
 function pkResource(part) {
   const P = PK.res.parts[part], d = P.d, T = pkTopic(), lvl = PK.res.meta.lvl, disc = pkDiscKey(), tags = ['пакет по теме', T.toLowerCase().slice(0, 40)].concat(P.src === 'ai' ? ['gemini'] : []);
   const base = { disc, lvl, tags, updated: today(), pack: { id: pkPackId(), topic: T, part } };
+  if (P.refs && P.refs.length) { base.sources = clone(P.refs); base.srcMode = P.srcMode; tags.push('по источникам'); }
   if (part === 'card') return Object.assign(base, { fmt: 'manual', t: { ru: 'Конспект: ' + T }, d: { ru: 'Карточка ЦОР: цель, ключевые понятия, структура занятия, задание и критерии.' }, g: { ru: d.goal }, body: pkMd('card') });
   if (part === 'inf') { const w = pkInfWork(d); w.savedId = 'w' + Date.now() + Math.random().toString(36).slice(2, 5); w.ts = Date.now(); S.works = [w, ...S.works]; saveWorks();
     return Object.assign(base, { fmt: 'infographic', t: { ru: d.data.title }, d: { ru: 'Инфографика «' + PK_INF[d.type] + '» по теме «' + T + '».' }, g: { ru: 'Визуально структурировать учебный материал' }, work: clone(w), link: { mod: 'inf', workId: w.savedId } }); }
@@ -374,6 +377,7 @@ function pkFormHTML() {
     <fieldset class="pk-fmts"><legend class="f">Форматы ресурсов</legend>
       ${PK_FMTS.map(([k, ic, n, x]) => `<label class="pk-fmt ${PK.fmts.includes(k) ? 'on' : ''}"><input type="checkbox" data-fmt="${k}" ${PK.fmts.includes(k) ? 'checked' : ''}><span class="ic">${ic}</span><span><b>${n}</b><small>${x}</small></span></label>`).join('')}
     </fieldset>
+    <div id="src-wrap">${srcFormHTML()}</div>
     <div class="row">
       <div class="field ${PK.fmts.includes('video') ? '' : 'hide'}" id="pk-vtw"><label class="f" for="pk-vt">Вид видео</label><select id="pk-vt">${EVB_TYPES.map(t => `<option value="${t.key}" ${PK.vtype === t.key ? 'selected' : ''}>${t.icon} ${esc(t.name)}</option>`).join('')}</select></div>
       <div class="field ${PK.fmts.includes('inf') ? '' : 'hide'}" id="pk-itw"><label class="f" for="pk-it">Шаблон инфографики</label><select id="pk-it"><option value="auto">Авто — по смыслу темы</option>${Object.entries(PK_INF).map(([k, n]) => `<option value="${k}" ${PK.infType === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
@@ -419,6 +423,7 @@ function pkPartHTML(part) {
     <header class="pk-ch"><h3>${F[1]} ${F[2]}</h3>${gemBadge(P.src)}${P.saved ? '<span class="tag">✓ в каталоге</span>' : ''}</header>
     ${P.src !== 'ai' && P.note ? `<p class="hint pk-note">${esc(P.note)}</p>` : ''}
     <div class="pk-fields">${fields}</div>
+    ${P.srcMode && P.srcMode !== 'none' && P.src === 'ai' ? (P.refs && P.refs.length ? srcRefsHTML(P.refs, { title: 'этой части' }) + (P.cai ? `<p class="hint">✨ Дополнений ИИ без источника, помеченных [ИИ]: ${P.cai}.</p>` : '') : `<p class="hint pk-note">⚠ ИИ не поставил ни одной ссылки на источники — сверьте содержание с фрагментами${part === 'inf' || part === 'ar' ? ' (для коротких подписей это допустимо)' : ''}.</p>`) + (P.cbad ? `<p class="hint">Удалено ссылок на несуществующие фрагменты: ${P.cbad}.</p>` : '') : ''}
     <footer class="pk-acts">
       <span class="pk-dl">⬇ <button class="btn sm" data-pkdl="${part}" data-ext="md">.md</button><button class="btn sm" data-pkdl="${part}" data-ext="txt">.txt</button><button class="btn sm" data-pkdl="${part}" data-ext="json">.json</button></span>
       ${send ? `<button class="btn sm" data-pksend="${part}">${send}</button>` : ''}
@@ -429,7 +434,7 @@ function pkResultHTML() {
   if (!PK.res) return `<div class="empty pk-empty"><div style="font-size:2.2rem">⚡</div><p><b>Комплект ещё не собран.</b><br>Укажите тему, выберите форматы и нажмите «Сгенерировать комплект».<br><span class="muted">${gemReady() ? 'Генерирует Gemini; если ИИ не ответит — платформа соберёт методические заготовки по шаблонам.' : 'Сейчас ИИ недоступен — платформа соберёт структурированные методические заготовки по шаблонам.'}</span></p></div>`;
   const M = PK.res.meta, parts = PK_FMTS.map(f => f[0]).filter(p => PK.res.parts[p]), ai = parts.filter(p => PK.res.parts[p].src === 'ai').length;
   return `<div class="pk-sum card"><div><div class="eyebrow">Комплект к занятию</div><h2 style="margin:2px 0 4px">${esc(M.topic)}</h2>
-      <p class="muted" style="margin:0">${esc(M.discName)} · ${PK_LVL[M.lvl][0]} · ${new Date(M.ts).toLocaleString('ru-RU')} · ${ai === parts.length ? '✨ всё сгенерировано Gemini' : ai ? `✨ Gemini: ${ai} из ${parts.length}, остальное — шаблон` : '📐 шаблонный режим'}</p>
+      <p class="muted" style="margin:0">${esc(M.discName)} · ${PK_LVL[M.lvl][0]} · ${new Date(M.ts).toLocaleString('ru-RU')} · ${M.srcMode && M.srcMode !== 'none' ? `📚 ${M.srcMode === 'strict' ? 'только по источникам' : 'источники + Gemini'} (фрагментов: ${M.srcN || 0}) · ` : ''}${ai === parts.length ? '✨ всё сгенерировано Gemini' : ai ? `✨ Gemini: ${ai} из ${parts.length}, остальное — шаблон` : '📐 шаблонный режим'}</p>
       ${M.note ? `<p class="hint" style="margin:6px 0 0">${esc(M.note)}</p>` : ''}</div>
     <div class="row tight"><button class="btn p" id="pk-all">📚 Сохранить все в каталог</button><button class="btn" id="pk-alldl">⬇ Весь комплект (.md)</button><button class="btn bad" id="pk-clear">Очистить</button></div></div>
     ${parts.map(pkPartHTML).join('')}`;
@@ -441,7 +446,7 @@ function pkRender() {
     ${pkFormHTML()}<div id="pk-res">${pkResultHTML()}</div>`;
   window.scrollTo(0, y);
 }
-function packShow() { pkRender(); }
+function packShow() { pkRender(); srcMount(); }
 
 /* ---------- Генерация комплекта ---------- */
 async function pkGenerate(only) {
@@ -456,12 +461,25 @@ async function pkGenerate(only) {
     <p class="muted" style="margin:6px 0 0">${gemReady() ? 'Gemini генерирует части параллельно — обычно 10–40 секунд.' : 'Собираю методические заготовки по шаблонам…'}</p>`; };
   show();
   if (!only) PK.res = { meta: { id: 'pk' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), topic: T, disc: PK.disc, discName: pkDiscName(), lvl: PK.lvl, ts: Date.now(), note: '' }, parts: {} };
-  const jobs = fm.map(p => PK_GEN[p](T, L, p === 'video' ? vt : infT).then(r => { state[p] = r.source; show(); PK.res.parts[p] = { src: r.source, note: r.note, d: r.data }; return r; }));
-  const rs = await Promise.all(jobs);
+  /* Источники: подбираем фрагменты по теме; в строгом режиме без найденных фрагментов ИИ не вызываем */
+  const sm = PK.src && PK.src.mode !== 'none' ? PK.src.mode : null; let srcNote = '', forceTpl = false; PK_SRCRUN = null;
+  if (sm) { await srcLib(); const pick = srcPick(T, SRC_BUDGET);
+    if (pick.ctx.length) PK_SRCRUN = { ctx: pick.ctx, mode: sm };
+    else if (sm === 'strict') { forceTpl = true; srcNote = pick.total ? `📚 В выбранных источниках не найдено материала по теме «${T}» — ИИ не вызывался, части собраны по шаблону.` : '📚 Источники не выбраны — в строгом режиме ИИ не вызывался, части собраны по шаблону.'; }
+    else srcNote = '📚 В источниках не найдено материала по теме — Gemini писал по своим знаниям.'; }
+  if (!only) Object.assign(PK.res.meta, { srcMode: sm || 'none', srcN: PK_SRCRUN ? PK_SRCRUN.ctx.length : 0 });
+  const run = PK_SRCRUN;
+  const jobs = fm.map(p => (forceTpl ? Promise.resolve({ source: 'template', note: srcNote, data: PK_TPL[p](T, L, p === 'video' ? vt : infT) }) : PK_GEN[p](T, L, p === 'video' ? vt : infT)).then(r => {
+    state[p] = r.source; show();
+    const P = PK.res.parts[p] = { src: r.source, note: r.note, d: r.data, srcMode: sm || 'none' };
+    if (run && r.source === 'ai') { const c = srcCheck(P.d, run.ctx); P.refs = c.refs; P.cbad = c.bad; P.cai = c.ai; }
+    return r; }));
+  const rs = await Promise.all(jobs); PK_SRCRUN = null;
   const fails = rs.filter(r => r.source !== 'ai');
   PK.res.meta.note = !gemReady() ? gemWhyOff() + '. Все части собраны по методическим шаблонам — места «…» заполните по содержанию темы.'
     : fails.length ? (fails[0].note || '') : '';
   if (only) PK.res.meta.ts = Date.now();
+  if (srcNote && !(PK.res.meta.note || '').includes(srcNote)) PK.res.meta.note = (srcNote + ' ' + (PK.res.meta.note || '')).trim();
   pkSave(); btn.disabled = false; pkRender();
   const first = $('pk-c-' + fm[0]); if (first && !only) first.scrollIntoView({ behavior: 'smooth', block: 'start' });
   logAct('⚡', 'Пакет по теме: ' + T);

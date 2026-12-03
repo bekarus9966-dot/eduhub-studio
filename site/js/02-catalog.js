@@ -2,7 +2,7 @@
 /* =========================================================
    2. МОДУЛЬ «КАТАЛОГ ЦОР» (функции ЦОР-портала + интеграция со студиями)
    ========================================================= */
-const CS = { q: '', sort: 'new', favOnly: false, pack: '', f: { disc: [], fmt: [], lvl: [] } };
+const CS = { q: '', sort: 'new', favOnly: false, srcOnly: false, pack: '', f: { disc: [], fmt: [], lvl: [] } };
 /* Пакеты: ресурсы одного «⚡ Пакета по теме» связаны общим pack.id — их можно выбрать целиком или искать по отдельности */
 const canSeeRes = r => resStatus(r) === 'published' || isTeacher() || r.author === UID;
 function packList() {
@@ -21,6 +21,7 @@ function visibleRes() {
     // модерация: неопубликованное видят автор и преподаватели (в облаке это дополнительно проверяет сервер)
     if (!canSeeRes(r)) return false;
     if (CS.pack && (!r.pack || r.pack.id !== CS.pack)) return false;
+    if (CS.srcOnly && !(r.sources && r.sources.length)) return false;
     if (CS.pendOnly && resStatus(r) !== 'pending') return false;
     for (const k of ['disc', 'fmt', 'lvl']) if (CS.f[k].length && !CS.f[k].includes(r[k])) return false;
     if (!q) return true;
@@ -43,6 +44,7 @@ function renderFilters() {
     ? `<label><input type="radio" name="packF" data-pack="" ${CS.pack ? '' : 'checked'}><span>Все ресурсы</span></label>` + packs.map(p => `<label><input type="radio" name="packF" data-pack="${esc(p.id)}" ${CS.pack === p.id ? 'checked' : ''}><span>${esc(p.topic)} <small>(${p.n})</small></span></label>`).join('')
     : '<p class="hint" style="margin:0">Пока нет пакетов. Соберите комплект в «⚡ Пакет по теме» и сохраните его в каталог.</p>'}</fieldset>`;
   $('filters').innerHTML = packG + group('disc', tr('disc')) + group('fmt', tr('fmt')) + group('lvl', tr('lvl')) +
+    `<label style="margin-bottom:4px"><input type="checkbox" id="srcOnly" ${CS.srcOnly ? 'checked' : ''}> 📚 С источниками <small>(${S.res.filter(r => r.sources && r.sources.length && canSeeRes(r)).length})</small></label>` +
     `<label style="margin-bottom:4px"><input type="checkbox" id="favOnly" ${CS.favOnly ? 'checked' : ''}> ♥ ${tr('favOnly')}</label>` +
     (ME ? `<label style="margin-bottom:4px"><input type="checkbox" id="mineOnly" ${CS.mineOnly ? 'checked' : ''}> 👤 ${tr('mineOnly')} <small>(${S.res.filter(r => r.author === UID).length})</small></label>` : '') +
     (isTeacher() ? `<label style="margin-bottom:10px"><input type="checkbox" id="pendOnly" ${CS.pendOnly ? 'checked' : ''}> ⏳ ${tr('pendOnly')} <small>(${S.res.filter(r => resStatus(r) === 'pending').length})</small></label>` : '<div style="height:6px"></div>') +
@@ -56,7 +58,7 @@ function resCard(r) {
   return `<article class="res ${st !== 'published' ? 'st-' + st : ''}"><div class="res-top"><div class="res-ico" title="${esc(f[L] || f.ru)}">${f.icon}</div><div style="min-width:0"><h3>${esc(loc(r.t))}</h3><div class="sub">${esc((TAX.disc[r.disc] || {})[L] || '')}</div>${starsHTML(rt.avg, rt.n)}</div></div>
     ${st === 'pending' ? `<div class="mod-badge">⏳ ${tr('st_pending')}</div>` : st === 'rejected' ? `<div class="mod-badge bad">⛔ ${tr('st_rejected')}${r.modNote ? ': ' + esc(r.modNote) : ''}</div>` : ''}
     <p class="desc">${esc(loc(r.d))}</p>
-    <div class="chips" style="gap:5px"><span class="tag">${esc(f[L] || f.ru)}</span><span class="tag">${esc((TAX.lvl[r.lvl] || {})[L] || '')}</span>${r.pack && r.pack.id ? `<button class="tag pack-tag" data-act="pack" data-pack="${esc(r.pack.id)}" title="Показать весь пакет по теме">📦 ${esc(t60(r.pack.topic))}</button>` : (r.tags || []).slice(0, 2).map(t => `<span class="tag g">#${esc(t)}</span>`).join('')}</div>
+    <div class="chips" style="gap:5px"><span class="tag">${esc(f[L] || f.ru)}</span><span class="tag">${esc((TAX.lvl[r.lvl] || {})[L] || '')}</span>${r.sources && r.sources.length ? `<span class="tag src-tag" title="Создано по источникам: ${r.sources.length}">📚 ${r.sources.length}</span>` : ''}${r.pack && r.pack.id ? `<button class="tag pack-tag" data-act="pack" data-pack="${esc(r.pack.id)}" title="Показать весь пакет по теме">📦 ${esc(t60(r.pack.topic))}</button>` : (r.tags || []).slice(0, 2).map(t => `<span class="tag g">#${esc(t)}</span>`).join('')}</div>
     <small>${tr('updated')}: ${date}</small>
     <div class="acts"><button class="btn p grow" data-act="view" data-id="${r.id}">${tr('view')}</button><button class="btn ok" data-act="download" data-id="${r.id}" title="${tr('download')}">⬇</button><button class="btn fav ${fav ? 'on' : ''}" data-act="fav" data-id="${r.id}" aria-pressed="${fav}" title="${fav ? tr('unfav') : tr('fav')}">${fav ? '♥' : '♡'}</button></div>
     ${isTeacher() && st === 'pending' ? `<div class="acts"><button class="btn sm ok grow" data-act="approve" data-id="${r.id}">✓ ${tr('approve')}</button><button class="btn sm bad grow" data-act="reject" data-id="${r.id}">✕ ${tr('reject')}</button></div>` : ''}
@@ -88,13 +90,14 @@ $('addBtn').onclick = () => openForm();
 $('filterToggle').onclick = () => $('filters').classList.toggle('collapsed');
 $('filters').addEventListener('change', e => {
   if (e.target.name === 'packF') CS.pack = e.target.dataset.pack;
+  else if (e.target.id === 'srcOnly') CS.srcOnly = e.target.checked;
   else if (e.target.id === 'favOnly') CS.favOnly = e.target.checked;
   else if (e.target.id === 'mineOnly') CS.mineOnly = e.target.checked;
   else if (e.target.id === 'pendOnly') CS.pendOnly = e.target.checked;
   else if (e.target.dataset.key) { const a = CS.f[e.target.dataset.key], v = e.target.value; CS.f[e.target.dataset.key] = e.target.checked ? [...a, v] : a.filter(x => x !== v); }
   renderCatGrid();
 });
-$('filters').addEventListener('click', e => { if (e.target.id === 'resetBtn') { CS.f = { disc: [], fmt: [], lvl: [] }; CS.pack = ''; CS.favOnly = false; CS.mineOnly = false; CS.pendOnly = false; CS.q = ''; $('catSearch').value = ''; renderFilters(); renderCatGrid(); } });
+$('filters').addEventListener('click', e => { if (e.target.id === 'resetBtn') { CS.f = { disc: [], fmt: [], lvl: [] }; CS.pack = ''; CS.srcOnly = false; CS.favOnly = false; CS.mineOnly = false; CS.pendOnly = false; CS.q = ''; $('catSearch').value = ''; renderFilters(); renderCatGrid(); } });
 $('catGrid').addEventListener('click', e => {
   const b = e.target.closest('button[data-act]'); if (!b) return;
   if (b.dataset.act === 'pack') return packFilter(b.dataset.pack);
@@ -130,6 +133,7 @@ function resMd(r) {
   if (r.body || r.quiz || r.slides || r.lab) return `# ${loc(r.t)}\n\n${loc(r.d)}\n\n` +
     (r.slides ? r.slides.map((s, i) => `## Слайд ${i + 1}. ${s.h}\n\n${s.md || ''}\n${s.notes ? `\n> _Заметки докладчика:_ ${s.notes}\n` : ''}`).join('\n') + '\n' : '') +
     (r.lab ? '## Практикум\n\n' + r.lab.steps.map((s, i) => `### ${i + 1}. ${s.h}\n\n${s.md}\n`).join('\n') + '\n' : '') + `${r.body || ''}\n` +
+    (r.sources && !/## Источники/.test(r.body || '') ? srcRefsMd(r.sources) : '') +
     (r.quiz ? '\n## Тест\n\n' + r.quiz.map((q, n) => `${n + 1}. ${q.q}\n${q.a.map((a, k) => `   ${'абвгде'[k]}) ${a}`).join('\n')}`).join('\n\n') + '\n\n## Ответы\n\n' + r.quiz.map((q, n) => `${n + 1} — ${'абвгде'[q.c]}${q.e ? ' (' + q.e + ')' : ''}`).join('\n') : '');
   return '';
 }
@@ -683,7 +687,7 @@ function openViewer(id, ctx) {
   const date = r.updated ? new Date(r.updated).toLocaleDateString({ ru: 'ru-RU', kk: 'kk-KZ', en: 'en-GB' }[L], { day: 'numeric', month: 'long', year: 'numeric' }) : '';
   const lk = r.link && !(r.link.mod === 'vid' && !canVid()) ? `<button class="btn p" style="width:100%;margin-bottom:8px;--mod:var(--m-${r.link.mod === 'inf' ? 'inf' : r.link.mod === 'vid' ? 'vid' : 'ar'})" data-m="studio" data-id="${r.id}">✎ Открыть в студии</button>` : '';
   openModal(`${dlgHead(`${f.icon} ${esc(loc(r.t))}`)}<div class="dlg-body">${playerHTML(r)}
-    <div style="display:grid;gap:22px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));margin-top:18px"><div style="grid-column:span 2;min-width:0">${sec(tr('desc'), loc(r.d))}${sec(tr('goal'), loc(r.g))}${sec(tr('instr'), loc(r.i))}</div>
+    <div style="display:grid;gap:22px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));margin-top:18px"><div style="grid-column:span 2;min-width:0">${sec(tr('desc'), loc(r.d))}${sec(tr('goal'), loc(r.g))}${sec(tr('instr'), loc(r.i))}${r.sources && r.sources.length && typeof srcRefsHTML === 'function' ? srcRefsHTML(r.sources, { title: r.srcMode === 'strict' ? '(материал создан только по ним)' : '' }) : ''}</div>
     <aside class="card" style="margin:0;background:var(--surface-2);box-shadow:none;height:fit-content">${row(tr('disc'), (TAX.disc[r.disc] || {})[L])}${row(tr('fmt'), f[L] || f.ru)}${row(tr('audience'), (TAX.lvl[r.lvl] || {})[L])}${row(tr('updated'), date)}
     <div style="margin-bottom:12px"><small>${tr('tagsL')}</small><div class="chips" style="gap:5px;margin-top:4px">${(r.tags || []).map(t => `<span class="tag">#${esc(t)}</span>`).join('')}</div></div>
     ${r.pack && r.pack.id && typeof r.id === 'number' && packRes(r.pack.id).length > 1 ? `<button class="btn" style="width:100%;margin-bottom:8px;--mod:var(--m-pack)" data-m="pack" data-id="${r.id}" title="Все ресурсы этого пакета в каталоге">📦 Весь пакет «${esc(t60(r.pack.topic))}» (${packRes(r.pack.id).length})</button>` : ''}
