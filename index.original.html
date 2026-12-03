@@ -1,0 +1,1580 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2f4b9a">
+<title>EduHub Studio</title>
+<!-- Шрифты и QR-библиотека подключаются строго по HTTPS (без Mixed Content) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+/* =========================================================
+   ДИЗАЙН-СИСТЕМА EduHub Studio — «академический минимализм»
+   Тёплая бумажная светлая тема + тёмная; у каждого модуля свой акцент.
+   ========================================================= */
+:root{
+  --bg:#f3f1ea; --surface:#fff; --surface-2:#faf9f5; --ink:#1b2430; --muted:#66727f; --line:#e3dfd2; --line-2:#d3cebd;
+  --brand:#2f4b9a; --brand-ink:#fff; --brand-soft:#e8edfa;
+  --m-cat:#0e8a7d; --m-inf:#7357d9; --m-vid:#df7424; --m-ar:#2c6bdc;
+  --ok:#2a8a45; --warn:#b97a14; --bad:#cc3b4a;
+  --shadow:0 1px 2px rgba(30,36,48,.05),0 6px 24px -10px rgba(30,36,48,.18);
+  --r:14px; --rail:236px;
+  --serif:'Source Serif 4',Georgia,'Times New Roman',serif; --sans:Inter,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  color-scheme:light;
+}
+html.dark{
+  --bg:#10141b; --surface:#19202a; --surface-2:#1e2632; --ink:#e7ebf1; --muted:#97a3b1; --line:#29323f; --line-2:#364253;
+  --brand:#8ea6f0; --brand-ink:#0d1320; --brand-soft:#212c48;
+  --m-cat:#3cc2b2; --m-inf:#a38dff; --m-vid:#ff9a52; --m-ar:#6e9bff;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 28px -12px rgba(0,0,0,.6);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font:15px/1.55 var(--sans);background:var(--bg);color:var(--ink);-webkit-text-size-adjust:100%}
+h1,h2,h3,h4{font-family:var(--serif);font-weight:700;letter-spacing:-.01em;margin:0 0 .35em;line-height:1.2}
+h1{font-size:clamp(1.6rem,1.2rem + 1.6vw,2.3rem)} h2{font-size:1.35rem} h3{font-size:1.1rem}
+p{margin:0 0 .7em} a{color:var(--brand)}
+small,.muted{color:var(--muted)}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+button,input,select,textarea{font:inherit;color:inherit}
+.hide{display:none!important}
+
+/* ---------- Каркас: боковая навигация + контент ---------- */
+.app{display:flex;min-height:100vh}
+.rail{position:sticky;top:0;align-self:flex-start;height:100vh;width:var(--rail);flex:none;padding:20px 14px;display:flex;flex-direction:column;gap:6px;border-right:1px solid var(--line);background:var(--surface)}
+.logo{display:flex;align-items:center;gap:10px;padding:2px 8px 18px;font:700 1.15rem var(--serif);color:var(--ink);text-decoration:none;cursor:pointer;background:none;border:0;text-align:left}
+.logo-mark{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,var(--m-cat),var(--brand) 55%,var(--m-inf))}
+.logo small{display:block;font:500 .68rem var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.nav-btn{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border:0;border-radius:11px;background:none;color:var(--muted);font-weight:500;cursor:pointer;text-align:left;transition:.15s}
+.nav-btn svg{width:20px;height:20px;flex:none}
+.nav-btn:hover{background:var(--surface-2);color:var(--ink)}
+.nav-btn.on{background:color-mix(in srgb,var(--mod) 13%,transparent);color:var(--mod);font-weight:600}
+.rail-foot{margin-top:auto;padding:12px 8px 0;font-size:.78rem;color:var(--muted);border-top:1px solid var(--line)}
+.col{flex:1;min-width:0;display:flex;flex-direction:column}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:12px 28px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top h2{margin:0;font-size:1.15rem;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+main{padding:26px 28px 60px;max-width:1240px;width:100%;margin:0 auto}
+.view{display:none;animation:fade .25s ease}.view.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.tabbar{display:none}
+@media(max-width:900px){
+  .rail{display:none}
+  .top{padding:10px 14px}
+  main{padding:18px 14px 96px}
+  .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(5,1fr);padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:var(--surface);border-top:1px solid var(--line)}
+  .tabbar .nav-btn{flex-direction:column;gap:2px;padding:6px 2px;font-size:.66rem;text-align:center;border-radius:10px}
+  .tabbar .nav-btn svg{width:22px;height:22px}
+  .top .lbl{display:none}
+}
+
+/* ---------- Кнопки и поля ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:8px 14px;border:1px solid var(--line-2);border-radius:10px;background:var(--surface);color:var(--ink);cursor:pointer;font-weight:500;font-size:.9rem;line-height:1.2;transition:.15s;white-space:nowrap}
+.btn:hover{border-color:var(--brand);background:var(--surface-2)}
+.btn:active{transform:translateY(1px)}
+.btn.p{background:var(--mod,var(--brand));border-color:var(--mod,var(--brand));color:#fff}
+html.dark .btn.p{color:#0d1320}
+.btn.p:hover{filter:brightness(1.08)}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.btn.bad{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 45%,var(--line))}
+.btn.sm{padding:5px 10px;font-size:.82rem;border-radius:8px}
+.btn[disabled]{opacity:.55;pointer-events:none}
+.btn.ic{padding:8px 10px}
+input,select,textarea{width:100%;padding:8px 11px;border:1px solid var(--line-2);border-radius:10px;background:var(--surface);outline:none;transition:.15s}
+input:focus,select:focus,textarea:focus{border-color:var(--mod,var(--brand));box-shadow:0 0 0 3px color-mix(in srgb,var(--mod,var(--brand)) 18%,transparent)}
+input[type=checkbox],input[type=radio]{width:auto;accent-color:var(--mod,var(--brand))}
+input[type=range]{padding:0;accent-color:var(--mod,var(--brand))}
+input[type=color]{padding:2px;height:38px}
+textarea{resize:vertical;min-height:70px}
+label.f{display:block;font-size:.82rem;font-weight:600;color:var(--muted);margin:0 0 4px}
+.field{margin-bottom:12px}
+.err{color:var(--bad);font-size:.78rem;margin-top:3px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}.row>*{flex:1 1 150px;min-width:0}
+.row.tight>*{flex:0 0 auto}
+.seg{display:inline-flex;border:1px solid var(--line-2);border-radius:10px;overflow:hidden;background:var(--surface)}
+.seg button{border:0;background:none;padding:6px 11px;cursor:pointer;font-size:.85rem}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button:hover{background:var(--surface-2)}
+.seg button.on{background:var(--mod,var(--brand));color:#fff}
+html.dark .seg button.on{color:#0d1320}
+
+/* ---------- Карточки, сетки, чипы ---------- */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px;box-shadow:var(--shadow);margin-bottom:16px}
+.card>h3:first-child,.card>h2:first-child{margin-top:0}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.grid.s{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:5px 13px;border:1px solid var(--line-2);border-radius:99px;background:var(--surface);cursor:pointer;font-size:.85rem;transition:.15s}
+.chip:hover{border-color:var(--mod,var(--brand))}
+.chip.on{background:var(--mod,var(--brand));border-color:var(--mod,var(--brand));color:#fff}
+html.dark .chip.on{color:#0d1320}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.tag{display:inline-block;padding:2px 9px;border-radius:99px;font-size:.74rem;background:var(--brand-soft);color:var(--brand);font-weight:500}
+.tag.g{background:var(--surface-2);color:var(--muted);border:1px solid var(--line)}
+.page-head{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between;margin-bottom:18px}
+.page-head p{margin:0;color:var(--muted)}
+.eyebrow{font:600 .72rem var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--mod,var(--brand));margin-bottom:6px}
+.kbd{font:600 .75rem ui-monospace,monospace;background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+
+/* ---------- Дашборд ---------- */
+.hero{position:relative;overflow:hidden;border-radius:20px;padding:34px clamp(20px,4vw,44px);color:#fff;background:radial-gradient(900px 300px at 100% 0,rgba(255,255,255,.18),transparent 60%),linear-gradient(120deg,#22407f,#3b5bb5 45%,#0e8a7d);box-shadow:var(--shadow);margin-bottom:20px}
+.hero h1{color:#fff;max-width:26ch}.hero p{max-width:58ch;opacity:.92;font-size:1.02rem}
+.hero .btn{background:#fff;color:#22407f;border-color:#fff}.hero .btn.g{background:transparent;color:#fff;border-color:rgba(255,255,255,.55)}
+.hero:after{content:"";position:absolute;right:-60px;bottom:-80px;width:280px;height:280px;border-radius:50%;border:38px solid rgba(255,255,255,.08)}
+.mod-card{display:flex;flex-direction:column;gap:6px;text-align:left;cursor:pointer;padding:18px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);box-shadow:var(--shadow);transition:.18s;border-top:4px solid var(--mod)}
+.mod-card:hover{transform:translateY(-3px)}
+.mod-card .ico{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:1.4rem;background:color-mix(in srgb,var(--mod) 14%,transparent)}
+.mod-card h3{margin:6px 0 0}.mod-card p{margin:0;color:var(--muted);font-size:.88rem}
+.stat{padding:14px 16px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+.stat b{display:block;font:700 1.9rem var(--serif);line-height:1.1}.stat span{color:var(--muted);font-size:.82rem}
+.list-row{display:flex;gap:12px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.list-row:last-child{border:0}.list-row:hover{background:var(--surface-2)}
+.list-row .ico{font-size:1.3rem;width:38px;height:38px;display:grid;place-items:center;border-radius:10px;background:var(--brand-soft);flex:none}
+
+/* ---------- Каталог ---------- */
+.cat-layout{display:flex;gap:20px;align-items:flex-start}
+.filters{width:250px;flex:none;position:sticky;top:76px;max-height:calc(100vh - 96px);overflow:auto}
+.filters fieldset{border:0;padding:0;margin:0 0 16px}
+.filters legend{font:700 .78rem var(--sans);text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:8px}
+.filters label{display:flex;gap:8px;align-items:flex-start;font-size:.88rem;padding:3px 0;cursor:pointer}
+.cat-grid{flex:1;min-width:0;display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}
+.res{display:flex;flex-direction:column;gap:10px;padding:16px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);transition:.15s}
+.res:hover{border-color:var(--line-2);transform:translateY(-2px)}
+.res-top{display:flex;gap:12px;align-items:flex-start}
+.res-ico{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:1.35rem;background:color-mix(in srgb,var(--m-cat) 13%,transparent);flex:none}
+.res h3{font-size:1rem;margin:0 0 2px}.res .sub{font-size:.78rem;color:var(--muted)}
+.res .desc{font-size:.88rem;color:var(--muted);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin:0}
+.res .acts{margin-top:auto;display:flex;gap:6px;flex-wrap:wrap}.res .acts .grow{flex:1}
+.fav.on{color:#e0455c;border-color:#e0455c}
+.empty{grid-column:1/-1;text-align:center;padding:44px 16px;border:1.5px dashed var(--line-2);border-radius:var(--r);color:var(--muted)}
+@media(max-width:900px){.cat-layout{flex-direction:column}.filters{width:100%;position:static}}
+
+/* ---------- Модальные окна и тосты ---------- */
+.modal{position:fixed;inset:0;z-index:100;display:none;align-items:flex-start;justify-content:center;padding:max(10px,3vh) 10px;overflow-y:auto;background:rgba(14,18,26,.6);backdrop-filter:blur(3px)}
+.modal.on{display:flex}
+.dialog{background:var(--surface);color:var(--ink);border-radius:18px;width:100%;max-width:620px;box-shadow:0 30px 80px -20px rgba(0,0,0,.5);animation:fade .2s ease}
+.dialog.wide{max-width:1020px}
+.dlg-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line);background:var(--surface);border-radius:18px 18px 0 0}
+.dlg-head h2{margin:0;font-size:1.15rem}.dlg-body{padding:18px}
+.toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);z-index:200;max-width:90vw;padding:10px 18px;border-radius:99px;background:var(--ink);color:var(--bg);font-size:.88rem;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:.25s}
+.toast.on{opacity:1;transform:translateX(-50%)}
+@media(max-width:900px){.toast{bottom:calc(84px + env(safe-area-inset-bottom))}}
+.player{width:100%;border:0;border-radius:12px;background:var(--surface-2)}
+.player.v{aspect-ratio:16/9}.player.t{height:70vh}
+.ph{display:grid;place-items:center;aspect-ratio:16/9;text-align:center;padding:20px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line)}
+pre.out{white-space:pre-wrap;word-break:break-word;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:14px;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;max-height:50vh;overflow:auto;margin:0}
+
+/* ---------- Инфографика-студия ---------- */
+.tpl{position:relative;cursor:pointer;overflow:hidden;border:1px solid var(--line);border-radius:16px;background:var(--surface);box-shadow:var(--shadow);transition:.18s;text-align:left}
+.tpl:hover{transform:translateY(-3px)}
+.tpl .cover{height:104px;display:grid;place-items:center;font-size:2.8rem}
+.tpl .body{padding:13px 15px}
+.tpl .body b{display:block;font-family:var(--serif);font-size:1.02rem}
+.tpl .body small{display:block;margin-top:2px}
+.tpl .del{position:absolute;top:8px;right:8px;width:30px;height:30px;border-radius:50%;border:0;background:rgba(255,255,255,.92);color:#333;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.toolbar{position:sticky;top:60px;z-index:10;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:9px 11px;margin-bottom:12px;background:color-mix(in srgb,var(--surface) 94%,transparent);backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+.toolbar .sp{flex:1}
+.swatch{width:26px;height:26px;border-radius:50%;border:2.5px solid transparent;cursor:pointer;padding:0}
+.swatch.on{border-color:var(--ink)}
+.paper-wrap{overflow-x:auto;padding-bottom:6px}
+.paper{--ac:#7357d9;--ac2:#e08aa5;background:#fff;color:#1e293b;border-radius:16px;box-shadow:0 10px 40px -14px rgba(20,24,40,.35);border:1px solid #e5e7eb;padding:30px;min-width:320px;width:100%;margin:0 auto;transition:max-width .2s}
+.paper h2.ptitle{font-size:clamp(1.4rem,1rem + 1.8vw,2rem);text-align:center;margin:0;color:#1e293b}
+.paper .rule{width:64px;height:4px;border-radius:4px;margin:8px auto 24px;background:var(--ac)}
+.ed{display:inline-block;min-width:1.4em;border-radius:5px;outline:none;cursor:text;transition:background .15s}
+.ed[contenteditable]:hover{background:rgba(120,120,170,.12)}
+.ed:focus{background:rgba(120,120,170,.16);box-shadow:0 0 0 2px var(--ac)}
+.ed:empty:before{content:"…";opacity:.4}
+.dx{position:relative}
+.x{position:absolute;top:-8px;right:-8px;width:20px;height:20px;padding:0;border:0;border-radius:50%;background:#334155;color:#fff;font:13px/20px system-ui;text-align:center;opacity:0;transition:opacity .15s;z-index:5;cursor:pointer}
+.dx:hover>.x,tr:hover>td>.x,tr:hover>th>.x{opacity:1}
+@media(hover:none){.x{opacity:.85}}
+.paper .box{border-radius:14px;padding:16px;border:1px solid}
+.paper ul.lst{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.paper ul.lst li{display:flex;gap:8px;position:relative;padding-right:16px}
+.paper .cmp{display:grid;gap:16px;grid-template-columns:1fr 1fr}
+.paper .tl{position:relative;padding-left:32px;display:grid;gap:22px}
+.paper .tl:before{content:"";position:absolute;left:11px;top:4px;bottom:4px;width:2px;background:var(--ac);opacity:.4}
+.paper .tl .dot{position:absolute;left:-28px;top:4px;width:16px;height:16px;border-radius:50%;background:var(--ac);border:4px solid #fff;box-shadow:0 0 0 2px var(--ac)}
+.paper .steps{display:grid;gap:18px;padding-top:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.paper .step{position:relative;border:1px solid;border-radius:14px;padding:30px 14px 14px}
+.paper .step .n{position:absolute;top:-15px;left:14px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;background:var(--ac)}
+.paper .step .ar{position:absolute;right:-14px;top:50%;transform:translateY(-50%);font:700 22px/1 system-ui;z-index:3}
+.paper .cards{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.paper .scard{position:relative;padding:20px 14px;text-align:center;border-radius:14px;border:1px solid #e2e5ea;border-top:4px solid var(--ac)}
+.paper .scard .v{font-size:2.3rem;font-weight:800;line-height:1.1}
+.paper .mx{display:grid;gap:8px;font-size:.9rem;grid-template-columns:2rem 1fr 1fr}
+.paper .mx .hd{display:flex;align-items:center;justify-content:center;font-weight:700;padding:6px;border-radius:10px;text-align:center}
+.paper .mx .q{position:relative;border-radius:14px;padding:12px;min-height:110px;border:1px solid}
+.paper table.rub{width:100%;border-collapse:separate;border-spacing:6px;font-size:.88rem}
+.paper table.rub td,.paper table.rub th{padding:9px;border-radius:10px;vertical-align:top;position:relative}
+.paper table.rub td{border:1px solid #e2e5ea;color:#475569}
+@media(max-width:640px){.paper{padding:18px}.paper .cmp{grid-template-columns:1fr}.paper .step .ar{display:none}}
+@media print{
+  body *{visibility:hidden}
+  .paper,.paper *{visibility:visible}
+  .paper{position:absolute;left:0;top:0;width:100%;max-width:none!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+  .x{display:none!important}
+  .ed,.ed:hover,.ed:focus{background:none!important;box-shadow:none!important}
+}
+
+/* ---------- EduVideo ---------- */
+.blk{display:flex;gap:8px;align-items:center;padding:8px 10px;margin:6px 0;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}
+.blk .num{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-weight:700;font-size:.8rem;color:#fff;background:var(--mod);flex:none}
+.blk .tt{flex:1;min-width:0}.blk .tt b{display:block}.blk .tt small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+table.sb{width:100%;border-collapse:collapse;font-size:.84rem;min-width:760px}
+table.sb th{background:var(--surface-2);text-align:left;padding:8px;font-size:.76rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+table.sb td{border-top:1px solid var(--line);padding:4px;vertical-align:top}
+table.sb textarea,table.sb input{border-color:transparent;background:transparent;min-height:0;padding:5px 6px;font-size:.84rem}
+table.sb textarea:focus,table.sb input:focus{background:var(--surface)}
+.crit{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}.crit:last-child{border:0}
+.crit .st{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:.8rem}
+.crit.y .st{background:var(--ok)}.crit.n .st{background:var(--warn)}
+.score{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:14px;background:var(--surface-2);margin-bottom:8px}
+.score b{font:700 2rem var(--serif)}
+.bar{height:8px;border-radius:9px;background:var(--line);overflow:hidden;flex:1}.bar i{display:block;height:100%;background:var(--ok);transition:width .3s}
+canvas.sim{width:100%;max-width:560px;border:1px solid var(--line);border-radius:12px;background:var(--surface);touch-action:none;display:block}
+.zones{display:flex;gap:6px;max-width:360px;height:150px;padding:8px;border-radius:12px;border:1px solid var(--line);background:var(--surface-2)}
+.zones div{border-radius:8px;display:grid;place-items:center;font-size:.8rem;font-weight:600;color:#fff;text-align:center}
+.chain{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:8px;margin-bottom:8px;align-items:center}
+@media(max-width:700px){.chain{grid-template-columns:1fr}}
+
+/* ---------- WebAR ---------- */
+.model{display:flex;flex-direction:column;gap:6px;text-align:left;cursor:pointer;padding:14px;border:2px solid var(--line);border-radius:var(--r);background:var(--surface);transition:.15s}
+.model:hover{border-color:var(--line-2);transform:translateY(-2px)}
+.model.on{border-color:var(--m-ar);background:color-mix(in srgb,var(--m-ar) 8%,var(--surface))}
+.model .em{font-size:2rem;line-height:1}.model b{font-family:var(--serif)}.model small{line-height:1.35}
+.marker{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.marker img{width:150px;border:1px solid var(--line);background:#fff;padding:6px;border-radius:8px}
+.logrow{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:.86rem;align-items:flex-start}.logrow:last-child{border:0}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:.74rem;font-weight:600}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}.pill.bad{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.notice{padding:10px 14px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);font-size:.88rem}
+.notice.ok{border-color:color-mix(in srgb,var(--ok) 50%,var(--line));color:var(--ok)}
+.notice.warn{border-color:color-mix(in srgb,var(--warn) 55%,var(--line));color:var(--warn)}
+</style>
+<style>
+/* дополнительные адаптивные правила каталога и листа инфографики */
+@media(max-width:900px){#filterToggle{display:inline-flex!important}.filters.collapsed{display:none}}
+.paper h2.ptitle{font-family:inherit}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- ===== Боковая навигация (десктоп) ===== -->
+<aside class="rail" id="rail"></aside>
+
+<div class="col">
+  <header class="top">
+    <h2 id="vtitle">EduHub Studio</h2>
+    <select id="lang" style="width:auto" aria-label="Язык интерфейса"><option value="ru">RU</option><option value="kk">KK</option><option value="en">EN</option></select>
+    <button class="btn" id="roleBtn" title="Режим"></button>
+    <button class="btn ic" id="themeBtn" aria-label="Тема">🌓</button>
+    <button class="btn p" id="shareBtn" style="--mod:var(--brand)">🔗 <span class="lbl" data-i18n="share"></span></button>
+  </header>
+
+  <main>
+    <!-- ================= ДАШБОРД ================= -->
+    <section class="view" id="s-dash"></section>
+
+    <!-- ================= КАТАЛОГ ЦОР ================= -->
+    <section class="view" id="s-cat" style="--mod:var(--m-cat)">
+      <div class="page-head">
+        <div><div class="eyebrow" data-i18n="nav_cat"></div><h1 data-i18n="title"></h1><p id="catCount"></p></div>
+        <div class="row tight">
+          <button class="btn p hide" id="addBtn" data-i18n="add"></button>
+          <button class="btn hide" id="filterToggle" data-i18n="filters"></button>
+          <select id="sort" style="width:auto"></select>
+        </div>
+      </div>
+      <input id="catSearch" type="search" data-i18n-ph="search" style="margin-bottom:16px">
+      <div class="cat-layout">
+        <aside class="filters card" id="filters"></aside>
+        <div class="cat-grid" id="catGrid"></div>
+      </div>
+    </section>
+
+    <!-- ================= ИНФОГРАФИКА ================= -->
+    <section class="view" id="s-inf" style="--mod:var(--m-inf)"></section>
+
+    <!-- ================= EDUVIDEO ================= -->
+    <section class="view" id="s-vid" style="--mod:var(--m-vid)">
+      <div class="page-head"><div><div class="eyebrow">Модуль 3</div><h1>EduVideo Builder</h1><p>Педагогический сценарий: цель → каркас → раскадровка → экспертиза.</p></div></div>
+
+      <div class="card"><h3>1. Педагогическая основа</h3>
+        <div class="row">
+          <div class="field"><label class="f">Вид видео</label><select id="vtype"></select></div>
+          <div class="field"><label class="f">Тема</label><input id="vtopic" placeholder="Например: линейная регрессия"></div>
+          <div class="field"><label class="f">Аудитория</label><select id="vaud"></select></div>
+        </div>
+        <div class="row">
+          <div class="field"><label class="f">Предварительные знания</label><input id="vpre" placeholder="Что студент уже умеет"></div>
+          <div class="field"><label class="f">Образовательная цель</label><input id="vgoal" placeholder="Что должен понять"></div>
+          <div class="field"><label class="f">Планируемый результат</label><input id="vres" placeholder="Что сможет сделать"></div>
+        </div>
+        <div class="row">
+          <div class="field"><label class="f">Длительность, мин</label><input id="vdur" type="number" min="1" max="90" value="5"></div>
+          <div class="field"><label class="f">Интерактивность</label><select id="vint"><option>Низкая</option><option>Средняя</option><option>Высокая</option></select></div>
+          <div class="field" style="display:flex;gap:18px;align-items:center;padding-top:20px">
+            <label><input type="checkbox" id="vai"> Использовать ИИ</label>
+            <label><input type="checkbox" id="vvc"> Вайбкодинг</label>
+          </div>
+        </div>
+        <div id="vextra"></div>
+        <button class="btn p" id="vMake">✨ Создать шаблон</button>
+      </div>
+
+      <div class="card"><h3>2. Каркас сценария</h3><div id="vblocks"></div><button class="btn" id="vAdd">+ Добавить блок</button></div>
+      <div class="card"><h3>3. Раскадровка</h3><div class="tbl-wrap"><table class="sb" id="vsb"></table></div></div>
+
+      <div class="card"><h3>4. Вайбкодинг-компонент</h3>
+        <div class="row tight" style="margin-bottom:10px"><select id="vctype" style="width:auto"><option>Тест</option><option>Калькулятор</option><option>Симулятор</option><option>Интерактивная схема</option><option>Визуализация</option><option>Мини-тренажёр</option></select>
+        <button class="btn" id="vSpec">Сгенерировать ТЗ для AI-кодера</button></div>
+        <pre class="out hide" id="vspec"></pre>
+        <h3 style="margin-top:18px">Мини-симулятор: линейная регрессия</h3>
+        <p class="muted">Двигайте точки пальцем или мышью, меняйте наклон и сдвиг — смотрите, как меняется ошибка (MSE).</p>
+        <canvas class="sim" id="reg" width="560" height="320"></canvas>
+        <div class="row" style="margin-top:10px;max-width:560px">
+          <div><label class="f">Наклон k: <b id="kv"></b></label><input type="range" id="slope" min="-2" max="3" step="0.05" value="0.5"></div>
+          <div><label class="f">Сдвиг b: <b id="bv"></b></label><input type="range" id="icpt" min="-2" max="3" step="0.05" value="0"></div>
+        </div>
+        <div class="row tight" style="margin-top:6px;align-items:center"><button class="btn sm" id="regBest">🎯 Лучшая прямая (МНК)</button><button class="btn sm" id="regReset">↺ Сбросить</button><b id="mse"></b></div>
+      </div>
+
+      <div class="card"><h3>5. Педагогическая экспертиза</h3><button class="btn p" id="vExp">Проверить проект</button><div id="vexp" style="margin-top:12px"></div></div>
+
+      <div class="card"><h3>6. Экспорт</h3><div class="row tight"><button class="btn" data-vdl="md">⬇ .md</button><button class="btn" data-vdl="txt">⬇ .txt</button><button class="btn" data-vdl="html">⬇ .html</button><button class="btn p" id="vSave">В каталог ЦОР</button><button class="btn bad" id="vReset">Очистить проект</button></div></div>
+    </section>
+
+    <!-- ================= WEBAR ================= -->
+    <section class="view" id="s-ar" style="--mod:var(--m-ar)">
+      <div class="page-head"><div><div class="eyebrow">Модуль 4</div><h1>WebAR-лаборатория</h1><p>Выберите 3D-модель, запустите камеру и наведите её на маркер Hiro.</p></div></div>
+
+      <div class="card"><h3>1. Библиотека учебных 3D-моделей</h3><div class="grid s" id="armodels"></div></div>
+
+      <div class="card"><h3>2. Тестовый стенд</h3>
+        <p id="arsel" style="margin-bottom:10px"></p>
+        <div class="row tight" style="margin-bottom:12px"><button class="btn p" id="arStart">▶ Запустить AR-камеру</button><button class="btn" id="arToCat">В каталог ЦОР</button></div>
+        <div id="proto" class="notice" style="margin-bottom:10px"></div>
+        <div id="arerr" class="notice warn hide" style="margin-bottom:10px"></div>
+        <div class="marker"><img id="hiro" alt="Маркер Hiro" src="https://cdn.jsdelivr.net/gh/AR-js-org/AR.js@3.4.5/data/images/hiro.png">
+          <div><b>Эталонный маркер Hiro</b><p class="muted" style="max-width:46ch">Откройте сайт на телефоне, а этот маркер — на экране компьютера (или распечатайте). Держите телефон на расстоянии 20–40 см, при хорошем свете, без бликов.</p></div></div>
+      </div>
+
+      <div class="card"><h3>3. Журнал тестирования</h3>
+        <div class="row"><div class="field"><label class="f">Статус проверки</label><select id="rst"><option>Работает</option><option>Возникли проблемы и как решены</option></select></div></div>
+        <div class="field"><label class="f">Что наблюдали / какие проблемы и как решены</label><textarea id="rtx" placeholder="Например: модель появилась за 1 с, при бликах маркер терялся — уменьшила яркость экрана"></textarea></div>
+        <div class="row tight"><button class="btn p" id="rAdd">+ Записать в журнал</button><button class="btn" id="rDl">⬇ Скачать отчёт</button><button class="btn bad" id="rClr">Очистить</button></div>
+        <div id="rlist" style="margin-top:12px"></div>
+      </div>
+
+      <div class="card"><h3>4. Генератор HTML/WebAR-шаблона и учебной карточки</h3>
+        <p class="muted">Соберите свою сцену: модель, подсказка и кнопки управления. На выходе — автономный <span class="kbd">.html</span> с русскими комментариями и печатная карточка с маркером и заданием.</p>
+        <div class="row"><div class="field"><label class="f">Модель</label><select id="gmodel"></select></div>
+          <div class="field" id="gprimw"><label class="f">3D-примитив</label><select id="gprim"><option>sphere</option><option>box</option><option>cone</option><option>cylinder</option><option>torus</option><option>dodecahedron</option></select></div>
+          <div class="field"><label class="f">Цвет</label><input type="color" id="gcol" value="#e8793a"></div></div>
+        <div class="field"><label class="f">Заголовок подсказки</label><input id="gtitle" value="Из чего состоит атом?"></div>
+        <div class="field"><label class="f">Текст учебной подсказки</label><textarea id="ghint" rows="2">В центре — ядро из протонов и нейтронов, вокруг движутся электроны.</textarea></div>
+        <div class="field"><label class="f">Вопрос / задание для обучающегося</label><input id="gq" value="Почему электроны не «падают» на ядро?"></div>
+        <div class="field"><label class="f">Кнопки управления в сцене</label><div class="chips" id="gbtn"></div></div>
+        <div class="row tight"><button class="btn p" id="gDl">⬇ Скачать .html</button><button class="btn" id="gPrint">🖨 Распечатать карточку</button></div>
+      </div>
+    </section>
+  </main>
+</div>
+</div>
+
+<nav class="tabbar" id="tabbar"></nav>
+<div class="modal" id="modal"></div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+const SEED={"TAX":{"disc":{"prog":{"ru":"Программирование (Python / C++)","kk":"Бағдарламалау (Python / C++)","en":"Programming (Python / C++)"},"algo":{"ru":"Алгоритмы и структуры данных","kk":"Алгоритмдер және деректер құрылымдары","en":"Algorithms & Data Structures"},"db":{"ru":"Базы данных и SQL","kk":"Деректер қорлары және SQL","en":"Databases & SQL"},"web":{"ru":"Веб-технологии","kk":"Веб-технологиялар","en":"Web Technologies"},"ict":{"ru":"Информатика и ИКТ","kk":"Информатика және АКТ","en":"Informatics & ICT"},"phys":{"ru":"Физика","kk":"Физика","en":"Physics"},"math":{"ru":"Математика","kk":"Математика","en":"Mathematics"},"chem":{"ru":"Химия","kk":"Химия","en":"Chemistry"},"bio":{"ru":"Биология","kk":"Биология","en":"Biology"},"geo":{"ru":"География","kk":"География","en":"Geography"},"dped":{"ru":"Цифровая педагогика","kk":"Цифрлық педагогика","en":"Digital pedagogy"}},"fmt":{"video":{"ru":"Видеолекции","kk":"Бейнедәрістер","en":"Video lectures","icon":"🎬"},"slides":{"ru":"Презентации","kk":"Презентациялар","en":"Presentations","icon":"📊"},"lab":{"ru":"Практикумы / Лабораторные","kk":"Практикумдар / Зертханалық","en":"Labs & workshops","icon":"🧪"},"test":{"ru":"Тесты","kk":"Тесттер","en":"Tests","icon":"✅"},"trainer":{"ru":"Интерактивные тренажёры","kk":"Интерактивті тренажерлар","en":"Interactive trainers","icon":"🕹️"},"manual":{"ru":"Методические пособия","kk":"Әдістемелік құралдар","en":"Study guides","icon":"📘"},"infographic":{"ru":"Инфографика","kk":"Инфографика","en":"Infographics","icon":"🗺️"},"ar":{"ru":"WebAR-сцены","kk":"WebAR-сахналар","en":"WebAR scenes","icon":"🕶️"}},"lvl":{"school":{"ru":"Школьники","kk":"Мектеп оқушылары","en":"School students"},"bach":{"ru":"Бакалавриат (1–4 курс)","kk":"Бакалавриат (1–4 курс)","en":"Bachelor (years 1–4)"},"master":{"ru":"Магистратура","kk":"Магистратура","en":"Master’s"},"pro":{"ru":"Преподаватели / повышение квалификации","kk":"Оқытушылар / біліктілікті арттыру","en":"Teachers / professional development"}}},"UI":{"ru":{"brand":"ЦОР-портал","title":"Каталог ресурсов","search":"Поиск по названию, описанию, тегам…","filters":"Фильтры","disc":"Дисциплина","fmt":"Формат","lvl":"Уровень","reset":"Сбросить","sortNew":"Сначала новые","sortOld":"Сначала старые","sortAZ":"По названию А–Я","view":"Просмотреть","download":"Скачать","fav":"В избранное","unfav":"Убрать из избранного","favOnly":"Только избранное","updated":"Обновлено","empty":"Ничего не найдено. Измените запрос или сбросьте фильтры.","student":"Режим студента","admin":"Режим преподавателя","add":"+ Добавить ресурс","audience":"Целевая аудитория","desc":"Описание","goal":"Цель материала","instr":"Инструкция по применению","tagsL":"Теги","close":"Закрыть","edit":"Редактировать","del":"Удалить","cancel":"Отмена","save":"Сохранить","formAdd":"Новый ресурс","formEdit":"Редактирование ресурса","fTitle":"Название","fTags":"Теги (через запятую)","fUrl":"Ссылка на файл или интерактив","fFile":"Или выберите файл (до 1,5 МБ)","curFile":"Текущий файл","openTab":"Открыть в новой вкладке","noPreview":"Предпросмотр для этого формата недоступен","noFile":"Файл или ссылка не указаны","errTitle":"Укажите название хотя бы на одном языке","errReq":"Обязательное поле","errUrl":"Введите ссылку, начинающуюся с http:// или https://","errSrc":"Укажите ссылку или выберите файл","errSize":"Файл больше 1,5 МБ","savedNew":"Ресурс добавлен","savedEdit":"Изменения сохранены","deleted":"Ресурс удалён","delTitle":"Удалить ресурс?","delText":"Действие нельзя отменить.","quota":"Не удалось сохранить в браузере: нет места","roleOn":"Включён режим преподавателя","roleOff":"Включён режим студента","found":"Найдено: {n}"},"kk":{"brand":"ЦОР-портал","title":"Ресурстар каталогы","search":"Атауы, сипаттамасы, тегтері бойынша іздеу…","filters":"Сүзгілер","disc":"Пән","fmt":"Формат","lvl":"Деңгей","reset":"Тазалау","sortNew":"Алдымен жаңалары","sortOld":"Алдымен ескілері","sortAZ":"Атауы бойынша А–Я","view":"Қарау","download":"Жүктеу","fav":"Таңдаулыға қосу","unfav":"Таңдаулыдан алып тастау","favOnly":"Тек таңдаулылар","updated":"Жаңартылды","empty":"Ештеңе табылмады. Сұранысты өзгертіңіз немесе сүзгілерді тазалаңыз.","student":"Студент режимі","admin":"Оқытушы режимі","add":"+ Ресурс қосу","audience":"Мақсатты аудитория","desc":"Сипаттама","goal":"Материалдың мақсаты","instr":"Қолдану нұсқаулығы","tagsL":"Тегтер","close":"Жабу","edit":"Өңдеу","del":"Жою","cancel":"Бас тарту","save":"Сақтау","formAdd":"Жаңа ресурс","formEdit":"Ресурсты өңдеу","fTitle":"Атауы","fTags":"Тегтер (үтір арқылы)","fUrl":"Файлға немесе интерактивке сілтеме","fFile":"Немесе файл таңдаңыз (1,5 МБ дейін)","curFile":"Ағымдағы файл","openTab":"Жаңа қойындыда ашу","noPreview":"Бұл формат үшін алдын ала қарау қолжетімсіз","noFile":"Файл немесе сілтеме көрсетілмеген","errTitle":"Кемінде бір тілде атауын көрсетіңіз","errReq":"Міндетті өріс","errUrl":"http:// немесе https:// деп басталатын сілтеме енгізіңіз","errSrc":"Сілтеме көрсетіңіз немесе файл таңдаңыз","errSize":"Файл 1,5 МБ-тан үлкен","savedNew":"Ресурс қосылды","savedEdit":"Өзгерістер сақталды","deleted":"Ресурс жойылды","delTitle":"Ресурсты жою керек пе?","delText":"Бұл әрекетті қайтару мүмкін емес.","quota":"Браузерде сақтау мүмкін болмады: орын жоқ","roleOn":"Оқытушы режимі қосылды","roleOff":"Студент режимі қосылды","found":"Табылды: {n}"},"en":{"brand":"DER Portal","title":"Resource catalog","search":"Search by title, description, tags…","filters":"Filters","disc":"Subject","fmt":"Format","lvl":"Level","reset":"Reset","sortNew":"Newest first","sortOld":"Oldest first","sortAZ":"Title A–Z","view":"View","download":"Download","fav":"Add to favorites","unfav":"Remove from favorites","favOnly":"Favorites only","updated":"Updated","empty":"Nothing found. Change your query or reset the filters.","student":"Student mode","admin":"Teacher mode","add":"+ Add resource","audience":"Target audience","desc":"Description","goal":"Learning goal","instr":"How to use","tagsL":"Tags","close":"Close","edit":"Edit","del":"Delete","cancel":"Cancel","save":"Save","formAdd":"New resource","formEdit":"Edit resource","fTitle":"Title","fTags":"Tags (comma-separated)","fUrl":"Link to a file or interactive","fFile":"Or choose a file (up to 1.5 MB)","curFile":"Current file","openTab":"Open in new tab","noPreview":"Preview isn’t available for this format","noFile":"No file or link provided","errTitle":"Enter a title in at least one language","errReq":"Required field","errUrl":"Enter a link starting with http:// or https://","errSrc":"Add a link or choose a file","errSize":"File is larger than 1.5 MB","savedNew":"Resource added","savedEdit":"Changes saved","deleted":"Resource deleted","delTitle":"Delete this resource?","delText":"This can’t be undone.","quota":"Couldn’t save in the browser: storage is full","roleOn":"Teacher mode on","roleOff":"Student mode on","found":"Found: {n}"}},"RES":[{"id":1001,"t":{"ru":"Линейная регрессия: интерактивный симулятор","kk":"Сызықтық регрессия: интерактивті симулятор","en":"Linear regression: interactive simulator"},"d":{"ru":"Двигайте точки и меняйте наклон прямой — смотрите, как меняется ошибка MSE. Встроен в EduVideo Builder.","kk":"Нүктелерді жылжытып, түзудің еңісін өзгертіңіз — MSE қатесінің өзгеруін қараңыз.","en":"Drag points and change the slope — watch the MSE error change."},"g":{"ru":"Понять смысл ошибки модели и метода наименьших квадратов","kk":"","en":""},"disc":"ict","fmt":"trainer","lvl":"bach","tags":["ml","регрессия","график"],"updated":"2026-11-18","url":"","link":{"mod":"vid"}},{"id":1002,"t":{"ru":"Модель атома в AR","kk":"AR-дағы атом моделі","en":"Atom model in AR"},"d":{"ru":"Ядро и электроны на оболочках на маркере Hiro. Переключайте элементы H, He, C, O, Ne.","kk":"Hiro маркеріндегі ядро және электрондар. H, He, C, O, Ne элементтерін ауыстырыңыз.","en":"Nucleus and electron shells on the Hiro marker. Switch between H, He, C, O, Ne."},"g":{"ru":"Различать ядро и электронные оболочки, понимать состав атома","kk":"","en":""},"disc":"phys","fmt":"ar","lvl":"school","tags":["ar","атом"],"updated":"2026-11-22","url":"","link":{"mod":"ar","model":"atom"}},{"id":1003,"t":{"ru":"Теорема Пифагора: алгоритм доказательства","kk":"Пифагор теоремасы: дәлелдеу алгоритмі","en":"Pythagorean theorem: proof steps"},"d":{"ru":"Пошаговая инфографика доказательства через площади.","kk":"Аудандар арқылы дәлелдеудің қадамдық инфографикасы.","en":"Step-by-step infographic of the area-based proof."},"g":{"ru":"Выстроить шаги доказательства в логическом порядке","kk":"","en":""},"disc":"math","fmt":"infographic","lvl":"school","tags":["геометрия","инфографика"],"updated":"2026-11-20","url":"","work":{"id":4,"type":"process","cat":"process","icon":"➡️","c1":"#f6dfa6","c2":"#f5c4b5","name":"Пошаговый алгоритм","desc":"Шаг 1 → Шаг 2 → Шаг 3 для инструкций и методик.","keys":["steps"],"data":{"title":"Теорема Пифагора: доказательство","steps":[{"title":"Достроить квадрат","text":"Четыре равных прямоугольных треугольника со стороной a+b"},{"title":"Посчитать площадь двумя способами","text":"(a+b)² и 4·ab/2 + c²"},{"title":"Приравнять","text":"a² + 2ab + b² = 2ab + c²"},{"title":"Сократить","text":"Получаем a² + b² = c²"}]},"pal":0,"fmt":"l","font":0,"tname":"Пошаговый алгоритм","savedId":"seed-pyth","ts":1795132800000},"link":{"mod":"inf","workId":"seed-pyth"}},{"id":1004,"t":{"ru":"Таксономия Блума: уровни мышления","kk":"Блум таксономиясы: ойлау деңгейлері","en":"Bloom’s taxonomy: levels of thinking"},"d":{"ru":"Пирамида уровней мышления от запоминания до создания — основа для формулировки целей урока.","kk":"Есте сақтаудан жасауға дейінгі ойлау деңгейлері пирамидасы.","en":"A pyramid of thinking levels from remembering to creating."},"g":{"ru":"Формулировать цели урока на разных уровнях мышления","kk":"","en":""},"disc":"dped","fmt":"infographic","lvl":"pro","tags":["методика","блум"],"updated":"2026-11-21","url":"","work":{"id":2,"type":"pyramid","cat":"hier","icon":"🔺","c1":"#c9c3f2","c2":"#f3c6dc","name":"Таксономия Блума","desc":"Пирамида уровней мышления от запоминания до создания.","keys":["levels"],"data":{"title":"Таксономия Блума","levels":["Создание","Оценка","Анализ","Применение","Понимание","Запоминание"]},"pal":0,"fmt":"p","font":0,"tname":"Таксономия Блума","savedId":"seed-bloom","ts":1795132800000},"link":{"mod":"inf","workId":"seed-bloom"}},{"id":1005,"t":{"ru":"Проектирование интерактивного видео","kk":"Интерактивті бейнені жобалау","en":"Designing an interactive video"},"d":{"ru":"Каркас сценария с паузами, вопросами и обратной связью.","kk":"Үзіліс, сұрақ және кері байланысы бар сценарий құрылымы.","en":"A script frame with pauses, questions and feedback."},"g":{"ru":"Планировать паузы и действия обучающегося","kk":"","en":""},"disc":"dped","fmt":"video","lvl":"pro","tags":["видео","интерактив"],"updated":"2026-11-15","url":"","body":"# Сценарий: Интерактивное видео\n\n1. Видео — объяснение понятия (60 с)\n2. Пауза — экран с вопросом\n3. Вопрос — «Что изменится, если…?»\n4. Действие обучающегося — выбор ответа\n5. Ответ и обратная связь — разбор типичной ошибки\n6. Продолжение — следующий фрагмент\n7. Рефлексия — «Что стало понятнее?»"},{"id":1006,"t":{"ru":"Солнечная система в AR","kk":"AR-дағы Күн жүйесі","en":"Solar system in AR"},"d":{"ru":"Солнце, пять планет и Луна на маркере. Разные скорости обращения.","kk":"Маркердегі Күн, бес планета және Ай.","en":"The Sun, five planets and the Moon on a marker."},"g":{"ru":"Сравнить периоды обращения ближних и дальних планет","kk":"","en":""},"disc":"phys","fmt":"ar","lvl":"school","tags":["ar","астрономия"],"updated":"2026-11-23","url":"","link":{"mod":"ar","model":"solar"}},{"id":1007,"t":{"ru":"Геометрические тела в AR: формула Эйлера","kk":"AR-дағы геометриялық денелер: Эйлер формуласы","en":"Solids in AR: Euler’s formula"},"d":{"ru":"Пять платоновых тел и тела вращения; подсчёт граней, рёбер и вершин.","kk":"Бес платондық дене және айналу денелері.","en":"Five Platonic solids and solids of revolution."},"g":{"ru":"Проверить формулу Эйлера на разных телах","kk":"","en":""},"disc":"math","fmt":"ar","lvl":"school","tags":["ar","геометрия"],"updated":"2026-11-24","url":"","link":{"mod":"ar","model":"solids"}},{"id":1008,"t":{"ru":"Молекулы в AR: форма и углы связей","kk":"AR-дағы молекулалар","en":"Molecules in AR"},"d":{"ru":"H₂O, CO₂, CH₄, NH₃ — форма молекул и углы между связями.","kk":"H₂O, CO₂, CH₄, NH₃ молекулалары.","en":"H₂O, CO₂, CH₄, NH₃: shapes and bond angles."},"g":{"ru":"Объяснить форму молекул числом электронных пар","kk":"","en":""},"disc":"chem","fmt":"ar","lvl":"school","tags":["ar","химия"],"updated":"2026-11-25","url":"","link":{"mod":"ar","model":"molecule"}},{"id":1,"disc":"prog","fmt":"video","lvl":"bach","tags":["python","основы","basics"],"updated":"2026-10-28","t":{"ru":"Python с нуля: переменные, циклы, функции","kk":"Python нөлден: айнымалылар, циклдар, функциялар","en":"Python from scratch: variables, loops, functions"},"d":{"ru":"Цикл из 12 коротких видео для первокурсников: от первой программы до работы с функциями.","kk":"Бірінші курс студенттеріне арналған 12 қысқа бейне: алғашқы бағдарламадан функцияларға дейін.","en":"A 12-video series for first-year students, from the first program to writing functions."},"url":"https://www.youtube.com/watch?v=rfscVS0vtbw","g":{"ru":"Освоить базовый синтаксис Python и научиться писать небольшие программы.","kk":"Python-ның негізгі синтаксисін меңгеру және шағын бағдарламалар жазуды үйрену.","en":"Learn basic Python syntax and write small programs."},"i":{"ru":"1. Смотрите по одному видео.\n2. После каждого повторите код самостоятельно.\n3. Решите задачу из конца урока.","kk":"1. Бір уақытта бір бейне көріңіз.\n2. Әрқайсысынан кейін кодты өзіңіз қайталаңыз.\n3. Сабақ соңындағы есепті шешіңіз.","en":"1. Watch one video at a time.\n2. Re-type the code yourself after each one.\n3. Solve the exercise at the end of the lesson."}},{"id":2,"disc":"prog","fmt":"lab","lvl":"bach","tags":["c++","указатели","pointers"],"updated":"2026-10-12","t":{"ru":"Лабораторная: указатели и динамическая память в C++","kk":"Зертханалық: C++ көрсеткіштері және динамикалық жад","en":"Lab: pointers and dynamic memory in C++"},"d":{"ru":"Шесть заданий с проверкой на утечки памяти и готовыми тестовыми наборами.","kk":"Жад ағып кетуін тексеретін және дайын тест жинақтары бар алты тапсырма.","en":"Six tasks with memory-leak checks and ready-made test suites."}},{"id":3,"disc":"algo","fmt":"trainer","lvl":"bach","tags":["сортировка","sorting","визуализация"],"updated":"2026-11-02","t":{"ru":"Визуализатор алгоритмов сортировки","kk":"Сұрыптау алгоритмдерінің визуализаторы","en":"Sorting algorithm visualizer"},"d":{"ru":"Пошаговая анимация пузырька, вставок, быстрой и пирамидальной сортировок.","kk":"Көпіршікті, кірістіру, жылдам және пирамидалық сұрыптаудың қадамдық анимациясы.","en":"Step-by-step animation of bubble, insertion, quick and heap sort."},"url":"https://visualgo.net/en/sorting"},{"id":4,"disc":"algo","fmt":"slides","lvl":"bach","tags":["графы","graphs","bfs","dfs"],"updated":"2026-09-20","t":{"ru":"Графы: обход в ширину и глубину","kk":"Графтар: ені және тереңдігі бойынша шолу","en":"Graphs: breadth-first and depth-first search"},"d":{"ru":"Презентация к лекции на 40 слайдов с примерами на Python и C++.","kk":"Python және C++ мысалдары бар 40 слайдтан тұратын дәріс презентациясы.","en":"A 40-slide lecture deck with Python and C++ examples."},"url":"https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf"},{"id":5,"disc":"algo","fmt":"test","lvl":"master","tags":["сложность","complexity","big-o"],"updated":"2026-10-05","t":{"ru":"Тест: оценка сложности алгоритмов","kk":"Тест: алгоритмдердің күрделілігін бағалау","en":"Quiz: algorithm complexity analysis"},"d":{"ru":"25 вопросов по O-нотации с разбором ответов и автоматической оценкой.","kk":"O-нотация бойынша 25 сұрақ, жауаптарын талдау және автоматты бағалау.","en":"25 questions on Big-O with answer explanations and automatic scoring."}},{"id":6,"disc":"db","fmt":"trainer","lvl":"bach","tags":["sql","select","join"],"updated":"2026-10-30","t":{"ru":"SQL-тренажёр: SELECT и JOIN","kk":"SQL-тренажер: SELECT және JOIN","en":"SQL trainer: SELECT and JOIN"},"d":{"ru":"Учебная база с 30 задачами по возрастанию сложности и мгновенной проверкой запроса.","kk":"Күрделілігі артатын 30 тапсырмасы және сұранысты лезде тексеретін оқу қоры.","en":"A sample database with 30 tasks of rising difficulty and instant query checking."}},{"id":7,"disc":"db","fmt":"manual","lvl":"master","tags":["нормализация","normalization","проектирование"],"updated":"2026-08-14","t":{"ru":"Проектирование БД: нормализация и ER-модели","kk":"ДҚ жобалау: нормализация және ER-модельдер","en":"Database design: normalization and ER models"},"d":{"ru":"Методическое пособие с разобранными кейсами от первой до третьей нормальной формы.","kk":"Бірінші нормаль формадан үшіншіге дейінгі талданған кейстері бар әдістемелік құрал.","en":"A study guide with worked cases from first to third normal form."}},{"id":8,"disc":"web","fmt":"video","lvl":"bach","tags":["html","css","верстка"],"updated":"2026-10-18","t":{"ru":"Адаптивная вёрстка на HTML и CSS","kk":"HTML және CSS-те адаптивті беттеу","en":"Responsive layouts with HTML and CSS"},"d":{"ru":"Flexbox, Grid и медиазапросы на практических примерах.","kk":"Практикалық мысалдардағы Flexbox, Grid және медиасұраныстар.","en":"Flexbox, Grid and media queries through practical examples."}},{"id":9,"disc":"web","fmt":"lab","lvl":"pro","tags":["javascript","api","fetch"],"updated":"2026-11-01","t":{"ru":"Практикум: JavaScript и работа с REST API","kk":"Практикум: JavaScript және REST API-мен жұмыс","en":"Workshop: JavaScript and working with REST APIs"},"d":{"ru":"Строим небольшое приложение: запросы fetch, обработка ошибок, отрисовка данных.","kk":"Шағын қосымша құрамыз: fetch сұраныстары, қателерді өңдеу, деректерді көрсету.","en":"Build a small app: fetch requests, error handling and rendering data."}},{"id":10,"disc":"web","fmt":"slides","lvl":"pro","tags":["безопасность","security","owasp"],"updated":"2026-09-02","t":{"ru":"Безопасность веб-приложений: OWASP Top 10","kk":"Веб-қосымшалар қауіпсіздігі: OWASP Top 10","en":"Web application security: OWASP Top 10"},"d":{"ru":"Курс повышения квалификации: типовые уязвимости и способы защиты.","kk":"Біліктілікті арттыру курсы: типтік осалдықтар және қорғау тәсілдері.","en":"A professional development course on common vulnerabilities and defenses."}},{"id":11,"disc":"ict","fmt":"manual","lvl":"bach","tags":["системы счисления","number systems","основы"],"updated":"2026-07-25","t":{"ru":"Системы счисления и представление данных","kk":"Санау жүйелері және деректерді көрсету","en":"Number systems and data representation"},"d":{"ru":"Пособие с задачами по переводу между двоичной, восьмеричной и шестнадцатеричной системами.","kk":"Екілік, сегіздік және оналтылық жүйелер арасында аудару есептері бар құрал.","en":"A guide with exercises on converting between binary, octal and hexadecimal."}},{"id":12,"disc":"ict","fmt":"test","lvl":"bach","tags":["икт","ict","цифровая грамотность"],"updated":"2026-10-09","t":{"ru":"Тест по цифровой грамотности","kk":"Цифрлық сауаттылық тесті","en":"Digital literacy quiz"},"d":{"ru":"Входной контроль: безопасность в сети, офисные пакеты, облачные сервисы.","kk":"Кіріс бақылауы: желідегі қауіпсіздік, кеңселік пакеттер, бұлттық сервистер.","en":"An entry check on online safety, office suites and cloud services."}}],"INF":{"presets":{"e":{"n":"Эйзенхауэр","d":{"title":"Матрица Эйзенхауэра","colA":"Срочно","colB":"Не срочно","rowA":"Важно","rowB":"Не важно","quads":[{"title":"Сделать сразу","items":["Подготовка к завтрашнему уроку","Проверка контрольных"]},{"title":"Запланировать","items":["Проект для класса","Повышение квалификации"]},{"title":"Делегировать","items":["Сбор тетрадей","Рассылка объявлений"]},{"title":"Отказаться","items":["Лишние чаты","Отчёты «для галочки»"]}]}},"s":{"n":"SWOT-анализ","d":{"title":"SWOT-анализ проекта","colA":"Полезно для цели","colB":"Вредно для цели","rowA":"Внутренние факторы","rowB":"Внешние факторы","quads":[{"title":"Сильные стороны (S)","items":["Опыт и компетенции команды","Мотивированный класс"]},{"title":"Слабые стороны (W)","items":["Нехватка времени","Разный уровень подготовки"]},{"title":"Возможности (O)","items":["Цифровые инструменты","Конкурсы и олимпиады"]},{"title":"Угрозы (T)","items":["Перегрузка учеников","Отвлечение на гаджеты"]}]}},"j":{"n":"Окно Джохари","d":{"title":"Окно Джохари","colA":"Известно мне","colB":"Неизвестно мне","rowA":"Известно другим","rowB":"Неизвестно другим","quads":[{"title":"Открытая зона","items":["Общеизвестные факты обо мне","Открытое поведение"]},{"title":"Слепая зона","items":["Привычки, которых я не замечаю","Обратная связь от других"]},{"title":"Скрытая зона","items":["Личные мысли и чувства","То, чем я не делюсь"]},{"title":"Неизвестная зона","items":["Нераскрытые таланты","Потенциал для развития"]}]}}},"scaleNames":["Удовлетворительно","Базовый","Начальный","Минимальный"],"fmts":{"p":{"n":"A4 ↕","w":794,"r":"210/297","pg":"A4 portrait"},"l":{"n":"A4 ↔","w":1123,"r":"297/210","pg":"A4 landscape"},"w":{"n":"16:9","w":1280,"r":"16/9","pg":"338mm 190mm"}},"fonts":[{"n":"Sans","v":"system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif"},{"n":"Serif","v":"Georgia,\"Times New Roman\",serif"},{"n":"Mono","v":"ui-monospace,\"SF Mono\",Menlo,Consolas,monospace"}],"pals":[{"n":"Мята","a":"#4fb99a","b":"#f0a58f"},{"n":"Лаванда","a":"#8f84d9","b":"#eaa0c4"},{"n":"Тёплая охра","a":"#d9a441","b":"#79a7cf"},{"n":"Небо","a":"#5fa8d9","b":"#f2b36b"},{"n":"Роза","a":"#e08aa5","b":"#8bbf9f"}],"cats":[{"id":"all","name":"Все"},{"id":"compare","name":"Сравнение"},{"id":"hier","name":"Иерархия"},{"id":"process","name":"Процессы"},{"id":"stats","name":"Статистика"},{"id":"assess","name":"Оценивание"},{"id":"mine","name":"Мои работы"}],"tpls":[{"id":1,"type":"compare","cat":"compare","icon":"⚖️","c1":"#a7e3cf","c2":"#f5c4b5","name":"Плюсы и минусы","desc":"Две колонки для сравнения подходов и методик.","keys":["left","right"],"data":{"title":"Дистанционное обучение","leftTitle":"Плюсы","rightTitle":"Минусы","left":["Гибкий график","Доступ к материалам 24/7","Экономия на дорогу"],"right":["Меньше живого общения","Нужна самодисциплина","Зависимость от техники"]}},{"id":2,"type":"pyramid","cat":"hier","icon":"🔺","c1":"#c9c3f2","c2":"#f3c6dc","name":"Таксономия Блума","desc":"Пирамида уровней мышления от запоминания до создания.","keys":["levels"],"data":{"title":"Таксономия Блума","levels":["Создание","Оценка","Анализ","Применение","Понимание","Запоминание"]}},{"id":3,"type":"timeline","cat":"process","icon":"🕰️","c1":"#b5dbf2","c2":"#c9c3f2","name":"Таймлайн событий","desc":"Хронология исторических или учебных этапов.","keys":["items"],"data":{"title":"Этапы учебного года","items":[{"date":"Сентябрь","title":"Входная диагностика","text":"Определяем исходный уровень класса"},{"date":"Ноябрь","title":"Первая контрольная","text":"Проверка базовых тем"},{"date":"Январь","title":"Проектная неделя","text":"Групповые мини‑проекты"},{"date":"Май","title":"Итоговая аттестация","text":"Защита и подведение итогов"}]}},{"id":4,"type":"process","cat":"process","icon":"➡️","c1":"#f6dfa6","c2":"#f5c4b5","name":"Пошаговый алгоритм","desc":"Шаг 1 → Шаг 2 → Шаг 3 для инструкций и методик.","keys":["steps"],"data":{"title":"Как решить задачу","steps":[{"title":"Прочитай условие","text":"Выдели данные и вопрос"},{"title":"Составь план","text":"Подбери формулы или метод"},{"title":"Выполни расчёт","text":"Следи за единицами"},{"title":"Проверь ответ","text":"Сопоставь с условием"}]}},{"id":5,"type":"cycle","cat":"process","icon":"🔄","c1":"#a7e3cf","c2":"#b5dbf2","name":"Цикл / Обратная связь","desc":"Замкнутая схема из 4–6 шагов: цикл Колба, проект, итерации.","keys":["steps"],"min":3,"max":6,"data":{"title":"Цикл обучения Колба","center":"Опыт","steps":[{"title":"Конкретный опыт","text":"Участвуем в деятельности"},{"title":"Наблюдение","text":"Размышляем о случившемся"},{"title":"Обобщение","text":"Формулируем выводы"},{"title":"Эксперимент","text":"Применяем на практике"}]}},{"id":6,"type":"rubric","cat":"assess","icon":"📋","c1":"#f3c6dc","c2":"#f6dfa6","name":"Схема оценивания (рубрикатор)","desc":"Критерии × уровни освоения для критериального оценивания.","keys":["rows"],"min":1,"max":8,"data":{"title":"Рубрика: проектная работа","levels":["Превосходно","Хорошо","Требует развития"],"rows":[{"name":"Содержание","cells":["Тема раскрыта глубоко, есть собственные выводы","Тема раскрыта, есть неточности","Тема раскрыта поверхностно"]},{"name":"Оформление","cells":["Аккуратно, единый стиль, нет ошибок","Есть мелкие недочёты","Небрежно, много ошибок"]},{"name":"Презентация","cells":["Уверенно, ответы на все вопросы","Иногда опирается на текст","Читает с листа, затрудняется с вопросами"]}]}},{"id":7,"type":"stats","cat":"stats","icon":"🔢","c1":"#a7e3cf","c2":"#c9c3f2","name":"Ключевые показатели","desc":"Карточки с главными цифрами для отчёта.","keys":["cards"],"data":{"title":"Итоги четверти","cards":[{"value":"28","label":"учеников в классе"},{"value":"4,3","label":"средний балл"},{"value":"96%","label":"посещаемость"},{"value":"12","label":"проектов сдано"}]}},{"id":8,"type":"donut","cat":"stats","icon":"🍩","c1":"#f3c6dc","c2":"#f6dfa6","name":"Процентные диаграммы","desc":"Кольцевые индикаторы для успеваемости и охвата.","keys":["items"],"data":{"title":"Успеваемость по предметам","items":[{"label":"Математика","value":"82"},{"label":"Русский язык","value":"74"},{"label":"Физика","value":"65"}]}},{"id":9,"type":"matrix","cat":"compare","icon":"🧮","c1":"#b5dbf2","c2":"#f5c4b5","name":"Матрица 2×2","desc":"Эйзенхауэр, SWOT, окно Джохари: четыре блока с осями.","keys":[],"data":{"title":"Матрица Эйзенхауэра","colA":"Срочно","colB":"Не срочно","rowA":"Важно","rowB":"Не важно","quads":[{"title":"Сделать сразу","items":["Подготовка к завтрашнему уроку","Проверка контрольных"]},{"title":"Запланировать","items":["Проект для класса","Повышение квалификации"]},{"title":"Делегировать","items":["Сбор тетрадей","Рассылка объявлений"]},{"title":"Отказаться","items":["Лишние чаты","Отчёты «для галочки»"]}]}},{"id":10,"type":"mindmap","cat":"hier","icon":"🧠","c1":"#c9c3f2","c2":"#a7e3cf","name":"Ментальная карта","desc":"Центральное понятие и расходящиеся ветви с узлами.","keys":["branches"],"min":2,"max":6,"data":{"title":"Ментальная карта","center":"Экосистема","branches":[{"title":"Продуценты","items":["Растения","Водоросли"]},{"title":"Консументы","items":["Травоядные","Хищники"]},{"title":"Редуценты","items":["Грибы","Бактерии"]},{"title":"Среда","items":["Свет","Вода","Почва"]}]}},{"id":11,"type":"venn","cat":"compare","icon":"⭕","c1":"#a7e3cf","c2":"#f5c4b5","name":"Диаграмма Венна","desc":"2–3 круга: уникальные и общие признаки понятий.","keys":["sets"],"min":2,"max":3,"data":{"title":"Сравнение понятий","commonTitle":"Общее","common":["Позвоночные","Тёплокровные"],"sets":[{"name":"Млекопитающие","items":["Шерсть","Живорождение"]},{"name":"Птицы","items":["Перья","Откладывают яйца"]}]}}]}};
+/* =========================================================
+   1. ЯДРО: утилиты, хранилище, переводы, навигация, тема
+   ========================================================= */
+'use strict';
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const clone = o => JSON.parse(JSON.stringify(o));
+const today = () => new Date().toISOString().slice(0, 10);
+
+/* Безопасная обёртка над localStorage (в приватном режиме он может быть недоступен) */
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+};
+
+/* Справочники и демо-данные собираются из двух исходных порталов (см. блок SEED) */
+const TAX = SEED.TAX, INF = SEED.INF;
+
+/* ---------- Переводы интерфейса (оболочка + каталог; студии — на русском) ---------- */
+const UI2 = {
+  ru: { nav_dash: 'Дашборд', nav_cat: 'Каталог ЦОР', nav_inf: 'Инфографика', nav_vid: 'EduVideo', nav_ar: 'WebAR', share: 'Поделиться',
+    hero_t: 'Платформа педагога: ресурсы, инфографика, видео и AR в одном месте', hero_x: 'Создавайте и систематизируйте цифровые образовательные ресурсы. В центре — педагогическая цель и действие обучающегося, а не оформление.',
+    go_cat: 'Открыть каталог', go_ar: 'Запустить WebAR', m_cat: 'Систематизируйте ЦОР: фильтры, поиск, паспорт, просмотр видео и PDF.', m_inf: '11 методических шаблонов: правьте текст прямо на макете, экспорт в PNG и PDF.',
+    m_vid: '8 видов видео с педагогическим каркасом, раскадровкой и экспертизой.', m_ar: '7 учебных 3D-моделей на маркере Hiro, генератор шаблонов и карточек.',
+    st_res: 'ресурсов в каталоге', st_inf: 'моих инфографик', st_fav: 'в избранном', st_vid: 'блоков в сценарии', recent: 'Недавно обновлено', all_res: 'Весь каталог →',
+    backup: 'Резервная копия', backup_x: 'Данные хранятся только в этом браузере. Скачайте копию, чтобы перенести их на другое устройство или поделиться с коллегой.', b_exp: '⬇ Экспорт (JSON)', b_imp: '⬆ Импорт',
+    prin_t: 'Методический принцип', prin_x: 'Каждый модуль начинается с вопроса «чему научится обучающийся и что он будет делать?» — и только потом с формы.' },
+  kk: { nav_dash: 'Басты бет', nav_cat: 'ЦОР каталогы', nav_inf: 'Инфографика', nav_vid: 'EduVideo', nav_ar: 'WebAR', share: 'Бөлісу',
+    hero_t: 'Педагог платформасы: ресурстар, инфографика, бейне және AR бір жерде', hero_x: 'Цифрлық білім беру ресурстарын жасаңыз және жүйелеңіз. Басты назарда — педагогикалық мақсат пен оқушының әрекеті.',
+    go_cat: 'Каталогты ашу', go_ar: 'WebAR іске қосу', m_cat: 'ЦОР жүйелеу: сүзгілер, іздеу, паспорт, бейне және PDF қарау.', m_inf: '11 әдістемелік үлгі: мәтінді тікелей макетте өңдеңіз, PNG және PDF экспорты.',
+    m_vid: 'Педагогикалық құрылымы бар 8 бейне түрі, кадрлау және сараптама.', m_ar: 'Hiro маркеріндегі 7 оқу 3D-моделі, үлгі және карточка генераторы.',
+    st_res: 'каталогтағы ресурс', st_inf: 'менің инфографикаларым', st_fav: 'таңдаулыда', st_vid: 'сценарийдегі блок', recent: 'Жақында жаңартылды', all_res: 'Бүкіл каталог →',
+    backup: 'Резервтік көшірме', backup_x: 'Деректер тек осы браузерде сақталады. Басқа құрылғыға көшіру үшін көшірмені жүктеңіз.', b_exp: '⬇ Экспорт (JSON)', b_imp: '⬆ Импорт',
+    prin_t: 'Әдістемелік қағида', prin_x: 'Әр модуль «оқушы нені үйренеді және не істейді?» деген сұрақтан басталады, содан кейін ғана форма.' },
+  en: { nav_dash: 'Dashboard', nav_cat: 'DER catalog', nav_inf: 'Infographics', nav_vid: 'EduVideo', nav_ar: 'WebAR', share: 'Share',
+    hero_t: 'A teacher’s platform: resources, infographics, video and AR in one place', hero_x: 'Build and organise digital educational resources. The focus is the learning goal and what the learner does — not decoration.',
+    go_cat: 'Open catalog', go_ar: 'Launch WebAR', m_cat: 'Organise resources: filters, search, passports, video and PDF viewer.', m_inf: '11 pedagogical templates: edit text right on the sheet, export to PNG and PDF.',
+    m_vid: '8 video types with a pedagogical frame, storyboard and review.', m_ar: '7 learning 3D models on the Hiro marker, template and card generator.',
+    st_res: 'resources in catalog', st_inf: 'my infographics', st_fav: 'favorites', st_vid: 'script blocks', recent: 'Recently updated', all_res: 'Full catalog →',
+    backup: 'Backup', backup_x: 'Data lives only in this browser. Download a copy to move it to another device or share it with a colleague.', b_exp: '⬇ Export (JSON)', b_imp: '⬆ Import',
+    prin_t: 'Methodological principle', prin_x: 'Every module starts with “what will the learner learn and do?” — and only then with form.' }
+};
+const UI = {};
+['ru', 'kk', 'en'].forEach(l => UI[l] = Object.assign({}, SEED.UI[l], UI2[l]));
+
+/* ---------- Состояние ---------- */
+const S = {
+  lang: store.get('eh_lang', 'ru'),
+  dark: store.get('eh_dark', (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches)),
+  admin: store.get('eh_admin', true),
+  favs: store.get('eh_favs', []),
+  works: store.get('eh_works', []),     // мои инфографики
+  alog: store.get('eh_arlog', []),      // журнал WebAR-тестов
+  res: null
+};
+const tr = k => (UI[S.lang] && UI[S.lang][k]) || UI.ru[k] || k;
+const loc = v => !v ? '' : typeof v === 'string' ? v : (v[S.lang] || v.ru || Object.values(v).find(Boolean) || '');
+const setLoc = (old, val) => Object.assign({}, old && typeof old === 'object' ? old : {}, { [S.lang]: val });
+
+/* ---------- Каталог: загрузка, миграция со старой версии ---------- */
+(function initRes() {
+  let r = store.get('eh_res', null);
+  if (!r) {
+    const v1 = store.get('eduhub_v1', null);          // старая версия платформы
+    if (v1 && Array.isArray(v1.res) && v1.res.length) {
+      const L = { 'Школьники': 'school', 'Бакалавры': 'bach', 'Магистранты': 'master', 'Преподаватели': 'pro' };
+      const Y = { 'Видео': 'video', 'Инфографика': 'infographic', 'WebAR-сцена': 'ar', 'Симулятор': 'trainer', 'Тест': 'test' };
+      const D = { 'Информатика': 'ict', 'Физика': 'phys', 'Математика': 'math' };
+      const demoT = ['Линейная регрессия: интерактив', 'Модель атома в AR', 'Теорема Пифагора: алгоритм доказательства', 'Проектирование интерактивного видео'];
+      const mine = v1.res.filter(o => !demoT.includes(o.t)).map((o, i) => ({ id: 2000 + i, t: { ru: o.t }, d: { ru: o.d || '' }, g: { ru: o.g || '' }, disc: D[o.s] || 'dped', fmt: Y[o.y] || 'manual', lvl: L[o.l] || 'bach',
+        tags: o.tg || [], updated: today(), url: /^https?:/.test(o.u || '') ? o.u : '', body: o.body || '' }));
+      r = mine.concat(clone(SEED.RES));
+    } else r = clone(SEED.RES);
+  }
+  S.res = r;
+})();
+const saveRes = () => { if (!store.set('eh_res', S.res)) toast('Не удалось сохранить: нет места в браузере'); };
+const saveWorks = () => store.set('eh_works', S.works);
+const saveFavs = () => store.set('eh_favs', S.favs);
+const saveLog = () => store.set('eh_arlog', S.alog);
+
+/* ---------- Тосты и модальные окна ---------- */
+let toastT;
+function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2400); }
+let modalCleanup = null;
+function openModal(html, wide) {
+  const m = $('modal');
+  m.innerHTML = `<div class="dialog ${wide ? 'wide' : ''}" role="dialog" aria-modal="true">${html}</div>`;
+  m.classList.add('on'); document.body.style.overflow = 'hidden';
+  const f = m.querySelector('[data-autofocus]'); if (f) f.focus();
+}
+function closeModal() {
+  const m = $('modal'); m.classList.remove('on'); m.innerHTML = ''; document.body.style.overflow = '';
+  if (modalCleanup) { modalCleanup(); modalCleanup = null; }
+}
+$('modal').addEventListener('mousedown', e => { if (e.target.id === 'modal') closeModal(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('modal').classList.contains('on')) closeModal(); });
+const dlgHead = (title) => `<div class="dlg-head"><h2>${title}</h2><button class="btn sm" data-close aria-label="${tr('close')}">✕</button></div>`;
+document.addEventListener('click', e => { if (e.target.closest('[data-close]')) closeModal(); });
+
+/* Скачивание текстового/бинарного содержимого */
+function dl(name, data, mime) {
+  const blob = data instanceof Blob ? data : new Blob([data], { type: mime || 'text/plain;charset=utf-8' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+
+/* ---------- Навигация ---------- */
+const ICON = {
+  dash: '<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+  cat: '<path d="M4 4h12a3 3 0 0 1 3 3v13H7a3 3 0 0 1-3-3z"/><path d="M8 8h7M8 12h7"/>',
+  inf: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  vid: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5v5l4.5-2.5z"/>',
+  ar: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>'
+};
+const VIEWS = [['dash', '--brand'], ['cat', '--m-cat'], ['inf', '--m-inf'], ['vid', '--m-vid'], ['ar', '--m-ar']];
+let CUR = 'dash';
+function navHTML() {
+  return VIEWS.map(([id, c]) => `<button class="nav-btn ${CUR === id ? 'on' : ''}" style="--mod:var(${c})" data-go="${id}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON[id]}</svg><span>${tr('nav_' + id)}</span></button>`).join('');
+}
+function renderNav() {
+  $('rail').innerHTML = `<button class="logo" data-go="dash"><span class="logo-mark"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11.5V16c0 1.5 3 3 6 3s6-1.500 6-3v-4.500"/></svg></span><span>EduHub<small>Studio</small></span></button>${navHTML()}<div class="rail-foot">v2 · HTTPS<br>Работает без сервера</div>`;
+  $('tabbar').innerHTML = navHTML();
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
+function go(v, noHash) {
+  if (!VIEWS.some(x => x[0] === v)) v = 'dash';
+  CUR = v;
+  document.querySelectorAll('.view').forEach(s => s.classList.toggle('on', s.id === 's-' + v));
+  renderNav(); $('vtitle').textContent = tr('nav_' + v);
+  if (!noHash) history.replaceState(null, '', '#' + v);
+  if (v === 'dash') renderDash();
+  if (v === 'cat') renderCat();
+  if (v === 'inf') infRender();
+  if (v === 'vid') vidShow();
+  if (v === 'ar') arShow();
+  window.scrollTo(0, 0);
+}
+window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h && h !== CUR) go(h, true); });
+
+/* ---------- Тема, язык, режим ---------- */
+function applyStatic() {
+  document.documentElement.lang = S.lang;
+  document.documentElement.classList.toggle('dark', S.dark);
+  document.querySelectorAll('[data-i18n]').forEach(el => el.textContent = tr(el.dataset.i18n));
+  document.querySelectorAll('[data-i18n-ph]').forEach(el => el.placeholder = tr(el.dataset.i18nPh));
+  $('lang').value = S.lang;
+  $('roleBtn').innerHTML = (S.admin ? '👨‍🏫' : '🎓') + ' <span class="lbl">' + tr(S.admin ? 'admin' : 'student') + '</span>';
+  $('addBtn').classList.toggle('hide', !S.admin);
+  $('themeBtn').textContent = S.dark ? '☀️' : '🌙';
+  const mt = document.querySelector('meta[name=theme-color]'); if (mt) mt.content = S.dark ? '#10141b' : '#2f4b9a';
+}
+$('themeBtn').onclick = () => { S.dark = !S.dark; store.set('eh_dark', S.dark); applyStatic(); };
+$('lang').onchange = e => { S.lang = e.target.value; store.set('eh_lang', S.lang); closeModal(); applyStatic(); go(CUR, true); };
+$('roleBtn').onclick = () => { S.admin = !S.admin; store.set('eh_admin', S.admin); applyStatic(); if (CUR === 'cat') renderCatGrid(); toast(tr(S.admin ? 'roleOn' : 'roleOff')); };
+
+/* ---------- Поделиться / статус HTTPS ---------- */
+$('shareBtn').onclick = () => {
+  const url = location.href.split('#')[0], https = location.protocol === 'https:';
+  openModal(`${dlgHead('🔗 ' + tr('share'))}<div class="dlg-body">
+    <p style="word-break:break-all"><b>${esc(url)}</b></p>
+    <div class="notice ${https ? 'ok' : 'warn'}" style="margin-bottom:14px">${https ? '✓ HTTPS активен — камера поддерживается' : '⚠ Протокол ' + esc(location.protocol) + ' — камера (WebAR) может не работать. Опубликуйте сайт по HTTPS (Netlify, GitHub Pages, Vercel).'}</div>
+    <div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap"><div id="qr" style="background:#fff;padding:10px;border-radius:12px;min-width:140px;min-height:140px"></div>
+    <div style="flex:1;min-width:200px"><p class="muted">Отсканируйте QR-код камерой телефона, затем откройте «WebAR» и наведите камеру на маркер Hiro на экране компьютера.</p><button class="btn p" id="cpBtn">📋 Скопировать ссылку</button></div></div></div>`);
+  try { new QRCode($('qr'), { text: url, width: 150, height: 150 }); } catch (e) { $('qr').textContent = 'QR недоступен (нет сети)'; }
+  $('cpBtn').onclick = () => { (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => toast('Ссылка скопирована'), () => toast('Скопируйте ссылку вручную')); };
+};
+
+/* ---------- Резервная копия ---------- */
+function backupExport() {
+  dl('eduhub-backup.json', JSON.stringify({ app: 'eduhub', v: 2, res: S.res, works: S.works, favs: S.favs, video: store.get('eh_video', null), arlog: S.alog }, null, 1), 'application/json');
+}
+function backupImport(file) {
+  file.text().then(t => {
+    let j; try { j = JSON.parse(t); } catch (e) { return toast('Файл не похож на резервную копию'); }
+    // Принимаем и копию платформы (app:'eduhub'), и экспорт «Моих работ» инфографики (app:'infourok')
+    if (j.app === 'infourok' && Array.isArray(j.works)) { infImport(j.works); return; }
+    if (j.app !== 'eduhub' || !Array.isArray(j.res)) return toast('Файл не похож на резервную копию');
+    openModal(`${dlgHead('Импорт резервной копии')}<div class="dlg-body"><p>Текущие данные будут <b>заменены</b> данными из файла: ресурсов — ${j.res.length}, инфографик — ${(j.works || []).length}.</p><div class="row tight"><button class="btn" data-close>Отмена</button><button class="btn p" id="impOk">Заменить данные</button></div></div>`);
+    $('impOk').onclick = () => {
+      S.res = j.res; S.works = j.works || []; S.favs = j.favs || []; S.alog = j.arlog || [];
+      saveRes(); saveWorks(); saveFavs(); saveLog(); if (j.video) store.set('eh_video', j.video);
+      closeModal(); vidLoad(); go(CUR, true); toast('Данные импортированы');
+    };
+  });
+}
+
+/* ---------- Дашборд ---------- */
+function renderDash() {
+  const rec = [...S.res].sort((a, b) => (b.updated || '').localeCompare(a.updated || '')).slice(0, 5);
+  const vb = (store.get('eh_video', null) || { blocks: [] }).blocks.length;
+  const mods = [['cat', '--m-cat', '📚'], ['inf', '--m-inf', '📊'], ['vid', '--m-vid', '🎬'], ['ar', '--m-ar', '🕶']];
+  $('s-dash').innerHTML = `
+  <div class="hero"><div class="eyebrow" style="color:#fff;opacity:.8">EduHub Studio</div><h1>${tr('hero_t')}</h1><p>${tr('hero_x')}</p>
+    <div class="row tight" style="margin-top:14px"><button class="btn" data-go="cat">${tr('go_cat')}</button><button class="btn g" data-go="ar">${tr('go_ar')}</button></div></div>
+  <div class="grid" style="margin-bottom:18px;grid-template-columns:repeat(auto-fit,minmax(215px,1fr))">${mods.map(([id, c, ic]) => `<button class="mod-card" style="--mod:var(${c})" data-go="${id}"><span class="ico">${ic}</span><h3>${tr('nav_' + id)}</h3><p>${tr('m_' + id)}</p></button>`).join('')}</div>
+  <div class="grid s" style="margin-bottom:18px">
+    <div class="stat"><b>${S.res.length}</b><span>${tr('st_res')}</span></div>
+    <div class="stat"><b>${S.works.length}</b><span>${tr('st_inf')}</span></div>
+    <div class="stat"><b>${S.favs.length}</b><span>${tr('st_fav')}</span></div>
+    <div class="stat"><b>${vb}</b><span>${tr('st_vid')}</span></div></div>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
+    <div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><h3>${tr('recent')}</h3><button class="btn sm" data-go="cat">${tr('all_res')}</button></div>
+      ${rec.map(r => `<div class="list-row" data-open="${r.id}"><span class="ico">${(TAX.fmt[r.fmt] || {}).icon || '📄'}</span><div style="min-width:0"><b>${esc(loc(r.t))}</b><br><small>${esc(((TAX.disc[r.disc] || {})[S.lang]) || '')} · ${esc(((TAX.lvl[r.lvl] || {})[S.lang]) || '')}</small></div></div>`).join('')}</div>
+    <div><div class="card"><h3>${tr('backup')}</h3><p class="muted">${tr('backup_x')}</p><div class="row tight"><button class="btn p" id="bkExp" style="--mod:var(--brand)">${tr('b_exp')}</button><button class="btn" id="bkImp">${tr('b_imp')}</button><input type="file" id="bkFile" accept=".json,application/json" class="hide"></div></div>
+    <div class="card" style="background:var(--brand-soft)"><h3>${tr('prin_t')}</h3><p style="margin:0">${tr('prin_x')}</p></div></div></div>`;
+  $('bkExp').onclick = backupExport; $('bkImp').onclick = () => $('bkFile').click();
+  $('bkFile').onchange = e => { if (e.target.files[0]) backupImport(e.target.files[0]); e.target.value = ''; };
+  $('s-dash').querySelectorAll('[data-open]').forEach(el => el.onclick = () => openViewer(+el.dataset.open));
+}
+
+/* =========================================================
+   2. МОДУЛЬ «КАТАЛОГ ЦОР» (функции ЦОР-портала + интеграция со студиями)
+   ========================================================= */
+const CS = { q: '', sort: 'new', favOnly: false, f: { disc: [], fmt: [], lvl: [] } };
+const fmtOf = r => TAX.fmt[r.fmt] || { icon: '📄', ru: r.fmt };
+
+function visibleRes() {
+  const q = CS.q.trim().toLowerCase();
+  const list = S.res.filter(r => {
+    if (CS.favOnly && !S.favs.includes(r.id)) return false;
+    for (const k of ['disc', 'fmt', 'lvl']) if (CS.f[k].length && !CS.f[k].includes(r[k])) return false;
+    if (!q) return true;
+    return [...Object.values(r.t || {}), ...Object.values(r.d || {}), ...(r.tags || [])].join(' ').toLowerCase().includes(q); // поиск сразу по всем языкам
+  });
+  if (CS.sort === 'new') list.sort((a, b) => (b.updated || '').localeCompare(a.updated || ''));
+  if (CS.sort === 'old') list.sort((a, b) => (a.updated || '').localeCompare(b.updated || ''));
+  if (CS.sort === 'az') list.sort((a, b) => loc(a.t).localeCompare(loc(b.t), S.lang));
+  return list;
+}
+
+function renderFilters() {
+  const group = (key, title) => `<fieldset><legend>${title}</legend>${Object.entries(TAX[key]).map(([id, l]) => {
+    const n = S.res.filter(r => r[key] === id).length;
+    return `<label><input type="checkbox" data-key="${key}" value="${id}" ${CS.f[key].includes(id) ? 'checked' : ''}><span>${l.icon ? l.icon + ' ' : ''}${esc(l[S.lang] || l.ru)} <small>(${n})</small></span></label>`;
+  }).join('')}</fieldset>`;
+  $('filters').innerHTML = group('disc', tr('disc')) + group('fmt', tr('fmt')) + group('lvl', tr('lvl')) +
+    `<label style="margin-bottom:10px"><input type="checkbox" id="favOnly" ${CS.favOnly ? 'checked' : ''}> ♥ ${tr('favOnly')}</label><button class="btn" id="resetBtn" style="width:100%">${tr('reset')}</button>`;
+}
+
+function resCard(r) {
+  const L = S.lang, f = fmtOf(r), fav = S.favs.includes(r.id);
+  const date = r.updated ? new Date(r.updated).toLocaleDateString({ ru: 'ru-RU', kk: 'kk-KZ', en: 'en-GB' }[L], { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+  return `<article class="res"><div class="res-top"><div class="res-ico" title="${esc(f[L] || f.ru)}">${f.icon}</div><div style="min-width:0"><h3>${esc(loc(r.t))}</h3><div class="sub">${esc((TAX.disc[r.disc] || {})[L] || '')}</div></div></div>
+    <p class="desc">${esc(loc(r.d))}</p>
+    <div class="chips" style="gap:5px"><span class="tag">${esc(f[L] || f.ru)}</span><span class="tag">${esc((TAX.lvl[r.lvl] || {})[L] || '')}</span>${(r.tags || []).slice(0, 2).map(t => `<span class="tag g">#${esc(t)}</span>`).join('')}</div>
+    <small>${tr('updated')}: ${date}</small>
+    <div class="acts"><button class="btn p grow" data-act="view" data-id="${r.id}">${tr('view')}</button><button class="btn ok" data-act="download" data-id="${r.id}" title="${tr('download')}">⬇</button><button class="btn fav ${fav ? 'on' : ''}" data-act="fav" data-id="${r.id}" aria-pressed="${fav}" title="${fav ? tr('unfav') : tr('fav')}">${fav ? '♥' : '♡'}</button></div>
+    ${S.admin ? `<div class="acts"><button class="btn sm grow" data-act="edit" data-id="${r.id}">✎ ${tr('edit')}</button><button class="btn sm bad grow" data-act="del" data-id="${r.id}">🗑 ${tr('del')}</button></div>` : ''}</article>`;
+}
+function renderCatGrid() {
+  const l = visibleRes();
+  $('catCount').textContent = tr('found').replace('{n}', l.length);
+  $('catGrid').innerHTML = l.length ? l.map(resCard).join('') : `<div class="empty">${tr('empty')}</div>`;
+}
+function renderCat() {
+  $('sort').innerHTML = [['new', 'sortNew'], ['old', 'sortOld'], ['az', 'sortAZ']].map(([v, k]) => `<option value="${v}" ${CS.sort === v ? 'selected' : ''}>${tr(k)}</option>`).join('');
+  applyStatic(); renderFilters(); renderCatGrid();
+  $('filters').classList.add('collapsed');
+}
+$('catSearch').oninput = e => { CS.q = e.target.value; renderCatGrid(); };
+$('sort').onchange = e => { CS.sort = e.target.value; renderCatGrid(); };
+$('addBtn').onclick = () => openForm();
+$('filterToggle').onclick = () => $('filters').classList.toggle('collapsed');
+$('filters').addEventListener('change', e => {
+  if (e.target.id === 'favOnly') CS.favOnly = e.target.checked;
+  else if (e.target.dataset.key) { const a = CS.f[e.target.dataset.key], v = e.target.value; CS.f[e.target.dataset.key] = e.target.checked ? [...a, v] : a.filter(x => x !== v); }
+  renderCatGrid();
+});
+$('filters').addEventListener('click', e => { if (e.target.id === 'resetBtn') { CS.f = { disc: [], fmt: [], lvl: [] }; CS.favOnly = false; CS.q = ''; $('catSearch').value = ''; renderFilters(); renderCatGrid(); } });
+$('catGrid').addEventListener('click', e => {
+  const b = e.target.closest('button[data-act]'); if (!b) return;
+  const id = +b.dataset.id, r = S.res.find(x => x.id === id); if (!r) return;
+  const a = b.dataset.act;
+  if (a === 'fav') { S.favs = S.favs.includes(id) ? S.favs.filter(x => x !== id) : [...S.favs, id]; saveFavs(); renderCatGrid(); }
+  if (a === 'view') openViewer(id);
+  if (a === 'download') downloadRes(r);
+  if (a === 'edit') openForm(id);
+  if (a === 'del') confirmDel(id);
+});
+
+/* ---------- Добавление ресурса из других модулей ---------- */
+function addResource(o) {
+  const rec = Object.assign({ id: Date.now(), tags: [], updated: today(), url: '' }, o);
+  S.res = [rec, ...S.res]; saveRes(); return rec;
+}
+
+/* ---------- Скачивание ---------- */
+function downloadRes(r) {
+  if (r.url) { const a = document.createElement('a'); a.href = r.url; a.target = '_blank'; a.rel = 'noopener'; if (r.url.startsWith('data:')) a.download = r.fileName || 'resource'; document.body.appendChild(a); a.click(); a.remove(); return; }
+  if (r.body) return dl((loc(r.t) || 'resource').slice(0, 60) + '.txt', r.body);
+  if (r.work) return dl('infographic.json', JSON.stringify({ app: 'infourok', v: 1, works: [r.work] }, null, 1), 'application/json');
+  dl('passport-' + r.id + '.json', JSON.stringify(r, null, 1), 'application/json');
+}
+
+/* ---------- Просмотр ---------- */
+function mediaKind(r) {
+  const u = r.url || '';
+  if (r.work) return 'work'; if (r.body) return 'body';
+  if (!u) return 'none';
+  if (/(youtube\.com\/(watch|embed|shorts)|youtu\.be\/)/i.test(u)) return 'youtube';
+  if (/\.pdf($|[?#])/i.test(u) || /^data:application\/pdf/i.test(u)) return 'pdf';
+  if (/\.(mp4|webm)($|[?#])/i.test(u) || /^data:video\//i.test(u)) return 'video';
+  if (/^data:image\//i.test(u)) return 'image';
+  if (r.fmt === 'trainer' && /^https?:/i.test(u)) return 'iframe';
+  return 'other';
+}
+const ytEmbed = u => { const m = u.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{11})/); return m ? 'https://www.youtube-nocookie.com/embed/' + m[1] : ''; };
+function dataToBlobUrl(d) {
+  const [h, b] = d.split(','), mime = (h.match(/:(.*?)[;,]/) || [])[1] || '', bin = atob(b), arr = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+  return URL.createObjectURL(new Blob([arr], { type: mime }));
+}
+function playerHTML(r) {
+  const k = mediaKind(r), u = r.url || '', t = esc(loc(r.t));
+  if (k === 'youtube') return `<iframe class="player v" src="${esc(ytEmbed(u))}" title="${t}" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe>`;
+  if (k === 'pdf') { const b = u.startsWith('data:') ? dataToBlobUrl(u) : null; if (b) modalCleanup = () => URL.revokeObjectURL(b); return `<iframe class="player t" src="${esc(b || u)}" title="PDF"></iframe>`; }
+  if (k === 'video') return `<video class="player v" src="${esc(u)}" controls></video>`;
+  if (k === 'image') return `<img class="player" src="${esc(u)}" alt="${t}">`;
+  if (k === 'iframe') return `<iframe class="player t" src="${esc(u)}" title="${t}" allow="fullscreen" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>`;
+  if (k === 'work') return `<div class="paper-wrap" style="background:var(--surface-2);padding:14px;border-radius:12px">${infPaperHTML(r.work, false)}</div>`;
+  if (k === 'body') return `<pre class="out">${esc(r.body)}</pre>`;
+  return `<div class="ph"><div><div style="font-size:3.5rem">${fmtOf(r).icon}</div><p class="muted">${tr(k === 'none' ? 'noFile' : 'noPreview')}</p>${k === 'none' ? '' : `<button class="btn ok" data-m="download" data-id="${r.id}">⬇ ${tr('download')}</button>`}</div></div>`;
+}
+function openViewer(id) {
+  const r = S.res.find(x => x.id === id); if (!r) return;
+  const L = S.lang, f = fmtOf(r);
+  const sec = (h, txt) => txt ? `<section style="margin-bottom:16px"><h3>${h}</h3><p class="muted" style="white-space:pre-line;margin:0">${esc(txt)}</p></section>` : '';
+  const row = (k, v) => `<div style="margin-bottom:10px"><small>${k}</small><div>${esc(v)}</div></div>`;
+  const date = r.updated ? new Date(r.updated).toLocaleDateString({ ru: 'ru-RU', kk: 'kk-KZ', en: 'en-GB' }[L], { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+  const lk = r.link ? `<button class="btn p" style="width:100%;margin-bottom:8px;--mod:var(--m-${r.link.mod === 'inf' ? 'inf' : r.link.mod === 'vid' ? 'vid' : 'ar'})" data-m="studio" data-id="${r.id}">✎ Открыть в студии</button>` : '';
+  openModal(`${dlgHead(`${f.icon} ${esc(loc(r.t))}`)}<div class="dlg-body">${playerHTML(r)}
+    <div style="display:grid;gap:22px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));margin-top:18px"><div style="grid-column:span 2;min-width:0">${sec(tr('desc'), loc(r.d))}${sec(tr('goal'), loc(r.g))}${sec(tr('instr'), loc(r.i))}</div>
+    <aside class="card" style="margin:0;background:var(--surface-2);box-shadow:none;height:fit-content">${row(tr('disc'), (TAX.disc[r.disc] || {})[L])}${row(tr('fmt'), f[L] || f.ru)}${row(tr('audience'), (TAX.lvl[r.lvl] || {})[L])}${row(tr('updated'), date)}
+    <div style="margin-bottom:12px"><small>${tr('tagsL')}</small><div class="chips" style="gap:5px;margin-top:4px">${(r.tags || []).map(t => `<span class="tag">#${esc(t)}</span>`).join('')}</div></div>
+    ${lk}<button class="btn ok" style="width:100%" data-m="download" data-id="${r.id}">⬇ ${tr('download')}</button>
+    ${/^https?:/i.test(r.url || '') ? `<p style="text-align:center;margin:10px 0 0"><a href="${esc(r.url)}" target="_blank" rel="noopener">${tr('openTab')}</a></p>` : ''}</aside></div></div>`, true);
+}
+$('modal').addEventListener('click', e => {
+  const b = e.target.closest('[data-m]'); if (!b) return;
+  const id = +b.dataset.id, r = S.res.find(x => x.id === id);
+  if (b.dataset.m === 'download' && r) downloadRes(r);
+  if (b.dataset.m === 'del') { S.res = S.res.filter(x => x.id !== id); S.favs = S.favs.filter(x => x !== id); saveFavs(); saveRes(); closeModal(); renderCat(); toast(tr('deleted')); }
+  if (b.dataset.m === 'studio' && r) openInStudio(r);
+});
+function openInStudio(r) {
+  const k = r.link && r.link.mod; closeModal();
+  if (k === 'inf' && r.work) { go('inf'); infOpen(clone(r.work), true); }
+  else if (k === 'vid' && r.project) { vidAdopt(r.project); go('vid'); toast('Сценарий загружен в редактор'); }
+  else if (k === 'ar') { arSelect(r.link.model); go('ar'); }
+}
+function confirmDel(id) {
+  const r = S.res.find(x => x.id === id); if (!r) return;
+  openModal(`<div class="dlg-body"><h2>${tr('delTitle')}</h2><p><b>${esc(loc(r.t))}</b></p><p class="muted">${tr('delText')}</p><div class="row tight" style="justify-content:flex-end"><button class="btn" data-close data-autofocus>${tr('cancel')}</button><button class="btn p" style="background:var(--bad);border-color:var(--bad)" data-m="del" data-id="${id}">${tr('del')}</button></div></div>`);
+}
+
+/* ---------- Форма добавления / редактирования ---------- */
+function openForm(id) {
+  const r = id ? S.res.find(x => x.id === id) : null;
+  const fld = (fid, label, inner, req) => `<div class="field"><label class="f" for="${fid}">${label}${req ? ' *' : ''}</label>${inner}<div class="err hide" data-err="${fid}"></div></div>`;
+  const text = (fid, label, val, req) => fld(fid, label, `<input id="${fid}" value="${esc(val || '')}">`, req);
+  const area = (fid, label, val, rows, req) => fld(fid, label, `<textarea id="${fid}" rows="${rows}">${esc(val || '')}</textarea>`, req);
+  const sel = (fid, key, label, val) => fld(fid, label, `<select id="${fid}">${Object.entries(TAX[key]).map(([k, l]) => `<option value="${k}" ${k === val ? 'selected' : ''}>${esc(l[S.lang] || l.ru)}</option>`).join('')}</select>`, true);
+  openModal(`${dlgHead(tr(r ? 'formEdit' : 'formAdd'))}<form id="resForm" novalidate data-edit="${r ? r.id : ''}" class="dlg-body">
+    ${text('f-tru', tr('fTitle') + ' (RU)', r && r.t.ru, true)}${text('f-tkk', tr('fTitle') + ' (KK)', r && r.t.kk)}${text('f-ten', tr('fTitle') + ' (EN)', r && r.t.en)}
+    <div class="row">${sel('f-disc', 'disc', tr('disc'), r && r.disc)}${sel('f-fmt', 'fmt', tr('fmt'), r && r.fmt)}${sel('f-lvl', 'lvl', tr('lvl'), r && r.lvl)}</div>
+    ${area('f-desc', tr('desc'), r && loc(r.d), 3, true)}${area('f-goal', tr('goal'), r && loc(r.g), 2)}${area('f-instr', tr('instr'), r && loc(r.i), 3)}
+    ${text('f-tags', tr('fTags'), r && (r.tags || []).join(', '))}
+    ${fld('f-url', tr('fUrl'), `<input id="f-url" type="url" placeholder="https://" value="${esc(r && r.url && !r.url.startsWith('data:') ? r.url : '')}">`)}
+    ${fld('f-file', tr('fFile'), `<input id="f-file" type="file">${r && r.fileName ? `<small>${tr('curFile')}: ${esc(r.fileName)}</small>` : ''}`)}
+    <div class="row tight" style="justify-content:flex-end"><button type="button" class="btn" data-close>${tr('cancel')}</button><button type="submit" class="btn p">${tr('save')}</button></div></form>`);
+  $('f-tru').focus();
+}
+const readFile = f => new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.onerror = no; fr.readAsDataURL(f); });
+$('modal').addEventListener('submit', async e => {
+  e.preventDefault(); if (e.target.id !== 'resForm') return;
+  const m = $('modal'), val = i => m.querySelector('#' + i).value.trim();
+  const ed = S.res.find(x => x.id === +e.target.dataset.edit), file = m.querySelector('#f-file').files[0], url = val('f-url'), errs = {};
+  const t = { ru: val('f-tru'), kk: val('f-tkk'), en: val('f-ten') };
+  if (!t.ru && !t.kk && !t.en) errs['f-tru'] = tr('errTitle');
+  if (!val('f-desc')) errs['f-desc'] = tr('errReq');
+  if (url && !/^https?:\/\/\S+$/i.test(url)) errs['f-url'] = tr('errUrl');
+  else if (!url && !file && !(ed && (ed.url || ed.body || ed.work || ed.link))) errs['f-url'] = tr('errSrc');
+  if (file && file.size > 1.5 * 1024 * 1024) errs['f-file'] = tr('errSize');
+  m.querySelectorAll('[data-err]').forEach(p => { const x = errs[p.dataset.err]; p.textContent = x || ''; p.classList.toggle('hide', !x); });
+  const first = Object.keys(errs)[0]; if (first) return m.querySelector('#' + first).focus();
+  const base = ed || { id: Date.now() };
+  const rec = Object.assign({}, base, { t, disc: val('f-disc'), fmt: val('f-fmt'), lvl: val('f-lvl'), d: setLoc(base.d, val('f-desc')), g: setLoc(base.g, val('f-goal')), i: setLoc(base.i, val('f-instr')),
+    tags: val('f-tags').split(',').map(s => s.trim()).filter(Boolean), updated: today() });
+  if (file) { rec.url = await readFile(file); rec.fileName = file.name; } else if (url) { rec.url = url; rec.fileName = ''; }
+  S.res = ed ? S.res.map(x => x.id === rec.id ? rec : x) : [rec, ...S.res];
+  saveRes(); closeModal(); renderCat(); toast(tr(ed ? 'savedEdit' : 'savedNew'));
+});
+
+/* =========================================================
+   3. СОХРАНЕНИЕ В КАТАЛОГ (общий диалог для всех студий)
+   ========================================================= */
+function catalogDialog(o) {
+  const opt = (key, val) => Object.entries(TAX[key]).map(([k, l]) => `<option value="${k}" ${k === val ? 'selected' : ''}>${esc(l[S.lang] || l.ru)}</option>`).join('');
+  openModal(`${dlgHead('Сохранить в каталог ЦОР')}<form class="dlg-body" id="cdForm">
+    <div class="field"><label class="f">Название *</label><input id="cd-t" value="${esc(o.title || '')}" data-autofocus></div>
+    <div class="row"><div class="field"><label class="f">Предмет</label><select id="cd-d">${opt('disc', o.disc || 'dped')}</select></div>
+      <div class="field"><label class="f">Уровень</label><select id="cd-l">${opt('lvl', o.lvl || 'pro')}</select></div></div>
+    <div class="field"><label class="f">Образовательная цель</label><input id="cd-g" value="${esc(o.goal || '')}"></div>
+    <div class="field"><label class="f">Описание</label><textarea id="cd-x" rows="2">${esc(o.desc || '')}</textarea></div>
+    <div class="field"><label class="f">Теги (через запятую)</label><input id="cd-tg" value="${esc((o.tags || []).join(', '))}"></div>
+    <div class="row tight" style="justify-content:flex-end"><button type="button" class="btn" data-close>Отмена</button><button class="btn p" type="submit">Сохранить</button></div></form>`);
+  $('cdForm').onsubmit = e => {
+    e.preventDefault(); const t = $('cd-t').value.trim(); if (!t) return $('cd-t').focus();
+    const r = addResource(Object.assign({ t: { ru: t }, d: { ru: $('cd-x').value.trim() }, g: { ru: $('cd-g').value.trim() }, disc: $('cd-d').value, lvl: $('cd-l').value, fmt: o.fmt,
+      tags: $('cd-tg').value.split(',').map(s => s.trim()).filter(Boolean) }, o.extra || {}));
+    closeModal(); toast('Добавлено в каталог ЦОР'); return r;
+  };
+}
+
+/* =========================================================
+   4. МОДУЛЬ «ИНФОГРАФИКА-СТУДИЯ» (шаблоны и редактор из ИнфоУрока)
+   Правки текста — прямо на листе (contenteditable); данные шаблона — обычный JSON.
+   ========================================================= */
+const INFS = { cat: 'all', q: '', sel: null };
+const PALS = INF.pals, FONTS = INF.fonts, FMTS = INF.fmts, PRESETS = INF.presets;
+
+/* ---------- Цветовые помощники: смешиваем цвета в JS, чтобы PNG/печать работали везде ---------- */
+const h2r = h => { h = h.replace('#', ''); return [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16)); };
+const mix = (a, b, p) => { const A = h2r(a), B = h2r(b); return '#' + A.map((v, i) => Math.round(v * p / 100 + B[i] * (100 - p) / 100).toString(16).padStart(2, '0')).join(''); };
+const rgba = (h, a) => { const c = h2r(h); return `rgba(${c[0]},${c[1]},${c[2]},${a})`; };
+const G = (o, p) => String(p).split('.').reduce((a, k) => a == null ? a : a[k], o);
+const SETP = (o, p, v) => { const k = String(p).split('.'), last = k.pop(); k.reduce((a, x) => a[x], o)[last] = v; };
+
+function paperStyle(w, noRatio) {
+  const p = PALS[w.pal] || PALS[0], f = FONTS[w.font] || FONTS[0], fm = FMTS[w.fmt] || FMTS.p, a = p.a, b = p.b;
+  return esc(`--ac:${a};--ac2:${b};--soft:${mix(a, '#ffffff', 14)};--soft2:${mix(b, '#ffffff', 16)};--bd:${mix(a, '#ffffff', 40)};--bd2:${mix(b, '#ffffff', 45)};--dk:${mix(a, '#000000', 65)};--dk2:${mix(b, '#000000', 65)};font-family:${f.v};max-width:${fm.w}px${noRatio ? '' : ';aspect-ratio:' + fm.r}`);
+}
+
+/* Рисует лист инфографики. ed=true — редактируемый режим (с кнопками удаления), false — только просмотр */
+function infPaperHTML(w, ed) {
+  const d = w.data, p = PALS[w.pal] || PALS[0], ac = p.a, ac2 = p.b;
+  const E = path => `<span class="ed"${ed ? ' contenteditable="true" spellcheck="false"' : ''} data-p="${path}">${esc(G(d, path))}</span>`;
+  const X = (path, sty) => ed ? `<button class="x" data-del="${path}" style="${sty || ''}" title="Удалить">×</button>` : '';
+  const XS = (path, sty) => ed ? `<button class="x" data-delsub="${path}" style="${sty || 'top:0;right:0'};width:16px;height:16px;line-height:16px;font-size:11px">×</button>` : '';
+  const AS = (path, sty) => ed ? `<button class="x" data-addsub="${path}" style="top:-8px;left:-8px;right:auto;background:var(--ac);${sty || ''}" title="Добавить пункт">＋</button>` : '';
+  const sm = 'font-size:.78rem;color:#475569';
+  let body = '';
+  switch (w.type) {
+    case 'compare': {
+      const side = (arr, tk, bg, bd, dk, mark) => `<div class="box" style="background:var(${bg});border-color:var(${bd})"><div style="font-weight:700;margin-bottom:12px;color:var(${dk})">${E(tk)}</div><ul class="lst">${d[arr].map((s, i) => `<li class="dx">${X(arr + '.' + i, 'top:0;right:0')}<b style="color:var(${dk})">${mark}</b>${E(arr + '.' + i)}</li>`).join('')}</ul></div>`;
+      body = `<div class="cmp">${side('left', 'leftTitle', '--soft', '--bd', '--dk', '✓')}${side('right', 'rightTitle', '--soft2', '--bd2', '--dk2', '✕')}</div>`; break;
+    }
+    case 'timeline':
+      body = `<div class="tl">${d.items.map((it, i) => `<div class="dx">${X('items.' + i, 'top:0;right:0')}<span class="dot"></span><div style="font-size:.9rem;font-weight:700;color:var(--dk)">${E(`items.${i}.date`)}</div><div style="font-weight:600">${E(`items.${i}.title`)}</div><div style="font-size:.9rem;color:#64748b">${E(`items.${i}.text`)}</div></div>`).join('')}</div>`; break;
+    case 'pyramid': {
+      const n = d.levels.length;
+      body = `<div style="max-width:560px;margin:0 auto">${d.levels.map((lv, i) => { const t = 9 + 41 * i / n, b = 9 + 41 * (i + 1) / n; return `<div style="height:56px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:600;font-size:.9rem;margin-bottom:2px;padding:0 8px;color:#1e293b;background:${mix(ac, '#ffffff', 100 - (i / Math.max(n - 1, 1)) * 55)};clip-path:polygon(${50 - t}% 0,${50 + t}% 0,${50 + b}% 100%,${50 - b}% 100%)">${E('levels.' + i)}</div>`; }).join('')}</div>`; break;
+    }
+    case 'process':
+      body = `<div class="steps">${d.steps.map((s, i) => `<div class="step dx" style="background:var(--soft);border-color:var(--bd)">${X('steps.' + i)}<span class="n">${i + 1}</span>${i < d.steps.length - 1 ? '<span class="ar" style="color:var(--dk)">›</span>' : ''}<div style="font-weight:600">${E(`steps.${i}.title`)}</div><div style="margin-top:4px;font-size:.88rem;color:#475569">${E(`steps.${i}.text`)}</div></div>`).join('')}</div>`; break;
+    case 'cycle': {
+      const n = d.steps.length;
+      body = `<div style="position:relative;width:100%;max-width:520px;min-width:320px;aspect-ratio:1;margin:0 auto"><svg viewBox="0 0 100 100" style="position:absolute;inset:0;width:100%;height:100%"><circle cx="50" cy="50" r="36" fill="none" stroke="${ac}" stroke-opacity=".5" stroke-width="1.2" stroke-dasharray="3 2"/></svg>
+      <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center"><div style="width:28%;aspect-ratio:1;border-radius:50%;background:var(--soft);display:flex;align-items:center;justify-content:center;text-align:center;font-weight:700;font-size:.85rem;padding:8px;color:var(--dk)">${E('center')}</div></div>
+      ${d.steps.map((s, i) => { const a = 2 * Math.PI * i / n - Math.PI / 2; return `<div class="dx" style="position:absolute;width:30%;transform:translate(-50%,-50%);text-align:center;left:${50 + 36 * Math.cos(a)}%;top:${50 + 36 * Math.sin(a)}%">${X('steps.' + i, 'top:0;right:0')}<span style="margin:0 auto 4px;width:28px;height:28px;border-radius:50%;background:var(--ac);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center">${i + 1}</span><div style="font-size:.82rem;font-weight:600;line-height:1.2">${E(`steps.${i}.title`)}</div><div style="font-size:.72rem;color:#64748b;line-height:1.2">${E(`steps.${i}.text`)}</div></div>`; }).join('')}</div>`; break;
+    }
+    case 'stats':
+      body = `<div class="cards">${d.cards.map((c, i) => `<div class="scard dx" style="background:var(--soft)">${X('cards.' + i)}<div class="v" style="color:var(--dk)">${E(`cards.${i}.value`)}</div><div style="margin-top:4px;font-size:.9rem;color:#475569">${E(`cards.${i}.label`)}</div></div>`).join('')}</div>`; break;
+    case 'donut':
+      body = `<div style="display:grid;gap:24px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))">${d.items.map((it, i) => { const v = Math.min(Math.max(parseFloat(it.value) || 0, 0), 100); return `<div class="dx" style="text-align:center">${X('items.' + i, 'top:0;right:8px')}<div style="position:relative;width:112px;height:112px;margin:0 auto"><svg viewBox="0 0 100 100" style="width:100%;height:100%;transform:rotate(-90deg)"><circle cx="50" cy="50" r="40" fill="none" stroke="#e8e8f0" stroke-width="12"/><circle cx="50" cy="50" r="40" fill="none" stroke="${ac}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${v * 2.513} 251.3"/></svg><div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:1.25rem;font-weight:700">${E(`items.${i}.value`)}%</div></div><div style="margin-top:8px;font-size:.9rem;color:#475569">${E(`items.${i}.label`)}</div></div>`; }).join('')}</div>`; break;
+    case 'matrix': {
+      const hd = (col, row, txt, vert) => `<div class="hd" style="grid-column:${col};grid-row:${row};background:var(--soft);color:var(--dk);${vert ? 'writing-mode:vertical-rl;transform:rotate(180deg)' : ''}">${E(txt)}</div>`;
+      body = `<div class="mx">${hd(2, 1, 'colA')}${hd(3, 1, 'colB')}${hd(1, 2, 'rowA', 1)}${hd(1, 3, 'rowB', 1)}${d.quads.map((q, qi) => { const c = (qi === 0 || qi === 3) ? ac : ac2; return `<div class="q dx" style="grid-column:${qi % 2 + 2};grid-row:${Math.floor(qi / 2) + 2};background:${mix(c, '#ffffff', 16)};border-color:${mix(c, '#ffffff', 45)}">${AS(`quads.${qi}.items`)}<div style="font-weight:700">${E(`quads.${qi}.title`)}</div><ul class="lst" style="margin-top:8px;gap:4px">${q.items.map((t, ti) => `<li class="dx"><span>•</span>${E(`quads.${qi}.items.${ti}`)}${XS(`quads.${qi}.items.${ti}`)}</li>`).join('')}</ul></div>`; }).join('')}</div>`; break;
+    }
+    case 'mindmap': {
+      const br = (b, i, right) => { const c = right ? ac2 : ac;
+        return `<div class="dx" style="border-radius:14px;border:1px solid ${mix(c, '#ffffff', 45)};background:${mix(c, '#ffffff', right ? 16 : 14)};padding:10px;text-align:${right ? 'left' : 'right'}"><span style="position:absolute;top:50%;${right ? 'left' : 'right'}:-80px;width:80px;height:2px;background:${c};opacity:.6"></span>${X('branches.' + i)}${AS(`branches.${i}.items`, 'background:' + c)}<div style="font-weight:700;font-size:.9rem;color:${mix(c, '#000000', 65)}">${E(`branches.${i}.title`)}</div><ul class="lst" style="margin-top:4px;gap:2px;${sm}">${b.items.map((t, ti) => `<li class="dx" style="padding:0">${E(`branches.${i}.items.${ti}`)}${XS(`branches.${i}.items.${ti}`, right ? 'top:0;right:0' : 'top:0;left:-6px;right:auto')}</li>`).join('')}</ul></div>`; };
+      const col = right => `<div style="display:flex;flex-direction:column;justify-content:center;gap:16px">${d.branches.map((b, i) => (i % 2 === (right ? 1 : 0)) ? br(b, i, right) : '').join('')}</div>`;
+      body = `<div style="overflow-x:auto;padding:12px 8px"><div style="display:grid;align-items:stretch;column-gap:24px;min-width:560px;grid-template-columns:1fr 112px 1fr">${col(false)}<div style="position:relative;display:flex;align-items:center;justify-content:center"><div style="position:absolute;top:0;bottom:0;left:50%;width:2px;background:var(--ac);opacity:.35"></div><div style="position:relative;z-index:1;width:112px;height:112px;border-radius:50%;display:flex;align-items:center;justify-content:center;text-align:center;padding:8px;font-weight:700;font-size:.9rem;color:#0f172a;background:${mix(ac, '#ffffff', 80)}">${E('center')}</div></div>${col(true)}</div></div>`; break;
+    }
+    case 'venn': {
+      const three = d.sets.length === 3, cols = [ac, ac2, mix(ac, ac2, 50)];
+      const g = three ? [[0, 0], [38, 0], [19, 33]] : [[0, 0], [38, 0]], tg = three ? [[5, 24, 30], [65, 24, 30], [33, 80, 34]] : [[3, 50, 32], [65, 50, 32]];
+      const small = 'text-align:center;font-size:.72rem;line-height:1.2;position:absolute;';
+      body = `<div style="position:relative;width:100%;margin:0 auto;max-width:${three ? 520 : 620}px;aspect-ratio:${three ? '1/1' : '8/5'}">
+      ${d.sets.map((s, i) => `<div style="position:absolute;border-radius:50%;aspect-ratio:1;left:${g[i][0]}%;top:${g[i][1]}%;width:62%;background:${rgba(cols[i], .38)};border:2px solid ${cols[i]}"></div>`).join('')}
+      ${d.sets.map((s, i) => `<div class="dx" style="${small}left:${tg[i][0]}%;top:${tg[i][1]}%;width:${tg[i][2]}%;transform:translateY(-50%)">${AS(`sets.${i}.items`, 'left:calc(50% - 10px);top:-12px')}<div style="font-weight:700;font-size:.85rem">${E(`sets.${i}.name`)}</div><ul class="lst" style="gap:2px;margin-top:2px">${s.items.map((t, ti) => `<li class="dx" style="padding:0;justify-content:center">${E(`sets.${i}.items.${ti}`)}${XS(`sets.${i}.items.${ti}`, 'top:-4px;right:-10px')}</li>`).join('')}</ul></div>`).join('')}
+      <div class="dx" style="${small}left:39%;top:${three ? 46 : 50}%;width:22%;transform:translateY(-50%)">${AS('common', 'left:calc(50% - 10px);top:-12px')}<div style="font-weight:700;font-size:.85rem;color:var(--dk)">${E('commonTitle')}</div><ul class="lst" style="gap:2px;margin-top:2px">${d.common.map((t, ti) => `<li class="dx" style="padding:0;justify-content:center">${E('common.' + ti)}${XS('common.' + ti, 'top:-4px;right:-10px')}</li>`).join('')}</ul></div></div>`; break;
+    }
+    case 'rubric': {
+      const n = d.levels.length;
+      body = `<div style="overflow-x:auto"><table class="rub" style="min-width:${150 + n * 130}px"><thead><tr><th style="text-align:left;color:var(--dk)">Критерии</th>${d.levels.map((l, i) => `<th class="dx" style="background:${mix(ac, '#ffffff', 88 - (i / Math.max(n - 1, 1)) * 66)};color:#1e293b">${ed ? `<button class="x" data-dellevel="${i}" title="Удалить уровень">×</button>` : ''}${E('levels.' + i)}${d.showPts ? `<div style="font-size:.75rem;font-weight:400;opacity:.8">${E('points.' + i)}</div>` : ''}</th>`).join('')}</tr></thead>
+      <tbody>${d.rows.map((r, ri) => `<tr><td style="background:var(--soft);font-weight:600;padding-right:24px">${X('rows.' + ri, 'top:4px;right:4px')}${E(`rows.${ri}.name`)}</td>${r.cells.map((c, ci) => `<td>${E(`rows.${ri}.cells.${ci}`)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`; break;
+    }
+  }
+  return `<div class="paper" ${ed ? 'id="paper"' : ''} style="${paperStyle(w, !ed)}"><h2 class="ptitle">${E('title')}</h2><div class="rule"></div>${body}</div>`;
+}
+
+/* ---------- Галерея шаблонов и «Мои работы» ---------- */
+function infFiltered() {
+  const s = INFS.q.trim().toLowerCase();
+  const src = INFS.cat === 'mine' ? S.works : INF.tpls.filter(t => INFS.cat === 'all' || t.cat === INFS.cat);
+  return src.filter(t => !s || ((t.tname || '') + ' ' + (t.name || '') + ' ' + (t.desc || '') + ' ' + t.data.title).toLowerCase().includes(s));
+}
+function infGallery() {
+  const l = infFiltered(), catName = id => (INF.cats.find(c => c.id === id) || {}).name;
+  return `<div class="page-head"><div><div class="eyebrow">Модуль 2</div><h1>Шаблоны инфографики для урока</h1><p>Выберите шаблон, измените текст прямо на макете и сохраните в PNG, PDF, «Мои работы» или каталог ЦОР.</p></div></div>
+  <input id="infQ" type="search" placeholder="Поиск шаблонов…" value="${esc(INFS.q)}" style="margin-bottom:14px">
+  <div class="chips" style="margin-bottom:16px">${INF.cats.map(c => `<button class="chip ${INFS.cat === c.id ? 'on' : ''}" data-cat="${c.id}">${esc(c.name)}${c.id === 'mine' ? ' (' + S.works.length + ')' : ''}</button>`).join('')}</div>
+  ${INFS.cat === 'mine' ? `<div class="row tight" style="margin-bottom:14px"><button class="btn sm" data-inf="exp">⬇ Экспорт «Моих работ» (JSON)</button><button class="btn sm" data-inf="imp">⬆ Импорт</button><input type="file" id="infFile" accept=".json,application/json" class="hide"></div>` : ''}
+  <div class="grid">${l.map(t => `<div class="tpl" role="button" tabindex="0" data-open="${t.savedId || t.id}" data-mine="${t.savedId ? 1 : 0}"><div class="cover" style="background:linear-gradient(135deg,${t.c1},${t.c2})">${t.icon}</div><div class="body"><span class="tag">${t.savedId ? 'Моя работа · ' + new Date(t.ts).toLocaleDateString('ru-RU') : esc(catName(t.cat))}</span><b>${esc(t.savedId ? t.data.title : t.name)}</b><small>${esc(t.savedId ? t.tname : t.desc)}</small></div>${t.savedId ? `<button class="del" data-delwork="${t.savedId}" title="Удалить">🗑</button>` : ''}</div>`).join('')}</div>
+  ${l.length ? '' : `<div class="empty">${INFS.cat === 'mine' ? 'Пока нет сохранённых работ. Откройте шаблон и нажмите «Сохранить».' : 'Ничего не найдено.'}</div>`}`;
+}
+
+/* ---------- Редактор ---------- */
+function infToolbar(w) {
+  const d = w.data, seg = (arr, cur, attr, lab) => `<div class="seg">${arr.map((x, i) => `<button class="${cur === i ? 'on' : ''}" ${attr}="${i}">${lab(x, i)}</button>`).join('')}</div>`;
+  return `<div class="toolbar"><button class="btn sm" data-inf="back">← Галерея</button><button class="btn sm" data-inf="add">＋ Элемент</button><button class="btn sm" data-inf="remove">− Элемент</button>
+  <span style="display:flex;gap:6px" title="Палитра">${PALS.map((p, i) => `<button class="swatch ${w.pal === i ? 'on' : ''}" data-pal="${i}" title="${p.n}" style="background:linear-gradient(135deg,${p.a} 50%,${p.b} 50%)"></button>`).join('')}</span>
+  <div class="seg" title="Формат листа">${Object.entries(FMTS).map(([k, f]) => `<button class="${w.fmt === k ? 'on' : ''}" data-fmt="${k}">${f.n}</button>`).join('')}</div>
+  <div class="seg" title="Шрифт">${FONTS.map((f, i) => `<button class="${w.font === i ? 'on' : ''}" data-font="${i}" style="font-family:${esc(f.v)}">Aa ${f.n}</button>`).join('')}</div>
+  ${w.type === 'matrix' ? `<div class="seg" title="Готовые пресеты">${Object.entries(PRESETS).map(([k, p]) => `<button data-preset="${k}">${p.n}</button>`).join('')}</div>` : ''}
+  ${w.type === 'rubric' ? `<div class="seg" title="Число уровней"><span style="padding:6px 9px;font-size:.78rem;color:var(--muted)">Уровней</span>${[2, 3, 4, 5, 6].map(n => `<button class="${d.levels.length === n ? 'on' : ''}" data-levels="${n}">${n}</button>`).join('')}</div><button class="btn sm" data-inf="addrow">＋ Критерий</button><button class="btn sm ${d.showPts ? 'p' : ''}" data-inf="pts">Баллы</button>` : ''}
+  <span class="sp"></span><button class="btn sm ok" data-inf="save">💾 Сохранить</button><button class="btn sm p" data-inf="cat">В каталог</button><button class="btn sm" data-inf="png" id="pngBtn">📷 PNG</button><button class="btn sm" data-inf="svg">SVG</button><button class="btn sm" data-inf="pdf">🖨 PDF</button></div>`;
+}
+function infEditor() {
+  const w = INFS.sel;
+  return `${infToolbar(w)}<p class="muted" style="font-size:.82rem;margin-bottom:8px">${esc(w.tname || w.name)} · Кликните по любому тексту на листе, чтобы изменить его. Enter — завершить ввод. Крестик появляется при наведении.</p><div class="paper-wrap">${infPaperHTML(w, true)}</div><style id="pageCss">@page{size:${(FMTS[w.fmt] || FMTS.p).pg};margin:0}</style>`;
+}
+function infRender() {
+  const y = window.scrollY;
+  $('s-inf').innerHTML = INFS.sel ? infEditor() : infGallery();
+  window.scrollTo(0, y);
+}
+function infOpen(t, isWork) {
+  const c = clone(t); c.tname = c.tname || c.name; c.pal = c.pal || 0;
+  c.fmt = FMTS[c.fmt] ? c.fmt : (['rubric', 'compare', 'stats', 'donut', 'mindmap', 'matrix', 'venn', 'process'].includes(c.type) ? 'l' : 'p'); c.font = FONTS[c.font] ? c.font : 0;
+  if (c.type === 'rubric') { const n = c.data.levels.length; if (!Array.isArray(c.data.points) || c.data.points.length !== n) c.data.points = c.data.levels.map((_, i) => (n - i) + ' б.'); if (c.data.showPts === undefined) c.data.showPts = false; }
+  INFS.sel = c; infRender(); window.scrollTo(0, 0);
+}
+const infMin = w => w.min || 2;
+function infImport(arr) {
+  let n = 0;
+  for (const w of arr) {
+    const k = w && w.data && INF.tpls.find(t => t.type === w.type);
+    if (!k || typeof w.data.title !== 'string' || !k.keys.every(x => Array.isArray(w.data[x]))) continue;
+    const id = String(w.savedId || '').replace(/[^\w-]/g, '') || ('w' + Date.now() + n), c = clone(k);
+    c.data = clone(w.data); c.pal = PALS[w.pal] ? w.pal : 0; c.fmt = FMTS[w.fmt] ? w.fmt : 'p'; c.font = FONTS[w.font] ? w.font : 0; c.savedId = id; c.tname = k.name; c.ts = +w.ts || Date.now();
+    S.works = [c, ...S.works.filter(x => x.savedId !== id)]; n++;
+  }
+  saveWorks(); toast(n ? 'Импортировано работ: ' + n : 'В файле нет подходящих работ'); if (CUR === 'inf') infRender();
+}
+function infSave(silent) {
+  const w = INFS.sel, id = w.savedId || ('w' + Date.now()); w.savedId = id;
+  const c = clone(w); c.ts = Date.now(); S.works = [c, ...S.works.filter(x => x.savedId !== id)];
+  const ok = saveWorks(); if (!silent) toast(ok ? 'Сохранено в «Мои работы»' : 'Хранилище браузера недоступно — работа не сохранена');
+}
+
+/* ---------- Экспорт в PNG / SVG (лист «замораживается» вместе со стилями) ---------- */
+async function infSnapshot() {
+  const el = $('paper'); if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  const r = el.getBoundingClientRect(), W = Math.round(r.width), H = Math.round(r.height), c = el.cloneNode(true);
+  const walk = (s, d) => {
+    const cs = getComputedStyle(s); let st = '';
+    for (let i = 0; i < cs.length; i++) { const p = cs[i]; if (/^(transition|animation)/.test(p)) continue; st += p + ':' + cs.getPropertyValue(p) + ';'; }
+    d.setAttribute('style', st); d.removeAttribute('contenteditable');
+    const sk = [...s.children], dk = [...d.children];
+    sk.forEach((x, i) => { if (x.classList.contains('x')) dk[i].remove(); else walk(x, dk[i]); });
+  };
+  walk(el, c);
+  c.style.cssText += `;width:${W}px;height:${H}px;max-width:none;margin:0;border:0;border-radius:0;box-shadow:none;aspect-ratio:auto;box-sizing:border-box`;
+  c.setAttribute('xmlns', 'http://www.w3.org/1999/xhtml');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><foreignObject x="0" y="0" width="100%" height="100%">${new XMLSerializer().serializeToString(c)}</foreignObject></svg>`;
+  return { svg, W, H };
+}
+const infName = () => ((INFS.sel.data.title || 'infographic').split(/[<>:"/|?*]/).join(' ').trim().slice(0, 80)) || 'infographic';
+async function infPng() {
+  const b = $('pngBtn'); b.disabled = true;
+  try {
+    const { svg, W, H } = await infSnapshot(), img = new Image();
+    await new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
+    const cv = document.createElement('canvas'); cv.width = W * 2; cv.height = H * 2;
+    const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); cx.scale(2, 2); cx.drawImage(img, 0, 0, W, H);
+    const blob = await new Promise((ok, no) => cv.toBlob(x => x ? ok(x) : no(), 'image/png'));
+    dl(infName() + '.png', blob); toast('PNG готов');
+  } catch (e) { toast('Не удалось создать PNG — используйте «PDF»'); } finally { b.disabled = false; }
+}
+async function infSvg() { try { const { svg } = await infSnapshot(); dl(infName() + '.svg', svg, 'image/svg+xml'); toast('SVG готов'); } catch (e) { toast('Не удалось создать SVG'); } }
+
+/* ---------- События студии (делегирование) ---------- */
+const infRoot = $('s-inf');
+infRoot.addEventListener('click', e => {
+  const t = e.target, w = INFS.sel, q = s => t.closest(s);
+  let b;
+  if ((b = q('[data-delwork]'))) { e.stopPropagation(); S.works = S.works.filter(x => x.savedId !== b.dataset.delwork); saveWorks(); return infRender(); }
+  if ((b = q('[data-cat]'))) { INFS.cat = b.dataset.cat; return infRender(); }
+  if ((b = q('[data-open]'))) { const mine = b.dataset.mine === '1', id = b.dataset.open; return infOpen(mine ? S.works.find(x => x.savedId === id) : INF.tpls.find(x => String(x.id) === id)); }
+  if (!w) { if ((b = q('[data-inf]'))) { if (b.dataset.inf === 'exp') { S.works.length ? dl('infourok-works.json', JSON.stringify({ app: 'infourok', v: 1, works: S.works }, null, 1), 'application/json') : toast('Нет работ для экспорта'); } if (b.dataset.inf === 'imp') $('infFile').click(); } return; }
+  if ((b = q('[data-pal]'))) { w.pal = +b.dataset.pal; return infRender(); }
+  if ((b = q('[data-fmt]'))) { w.fmt = b.dataset.fmt; return infRender(); }
+  if ((b = q('[data-font]'))) { w.font = +b.dataset.font; return infRender(); }
+  if ((b = q('[data-preset]'))) { w.data = clone(PRESETS[b.dataset.preset].d); toast('Пресет «' + PRESETS[b.dataset.preset].n + '» применён'); return infRender(); }
+  if ((b = q('[data-levels]'))) { infResize(+b.dataset.levels); return infRender(); }
+  if ((b = q('[data-dellevel]'))) { infDelLevel(+b.dataset.dellevel); return infRender(); }
+  if ((b = q('[data-del]'))) { const k = b.dataset.del.split('.'), i = +k.pop(), a = G(w.data, k.join('.')), m = w.min || 2; if (a.length > m) { a.splice(i, 1); infRender(); } else toast('Минимум элементов: ' + m); return; }
+  if ((b = q('[data-delsub]'))) { const k = b.dataset.delsub.split('.'), i = +k.pop(), a = G(w.data, k.join('.')); if (a.length > 1) { a.splice(i, 1); infRender(); } return; }
+  if ((b = q('[data-addsub]'))) { const a = G(w.data, b.dataset.addsub); if (a.length < 6) { a.push('Пункт'); infRender(); } return; }
+  if ((b = q('[data-inf]'))) {
+    const act = b.dataset.inf, d = w.data;
+    if (act === 'back') { INFS.sel = null; return infRender(); }
+    if (act === 'add') { if (!w.keys.length) return toast('Добавляйте пункты кнопкой ＋ в углу блока'); const m = w.max || 10; for (const k of w.keys) if (d[k].length < m) d[k].push(clone(d[k][d[k].length - 1])); return infRender(); }
+    if (act === 'remove') { if (!w.keys.length) return toast('Удаляйте пункты крестиком при наведении'); const m = w.min || 2; for (const k of w.keys) if (d[k].length > m) d[k].pop(); return infRender(); }
+    if (act === 'addrow') { if (d.rows.length < 8) d.rows.push(clone(d.rows[d.rows.length - 1])); return infRender(); }
+    if (act === 'pts') { d.showPts = !d.showPts; return infRender(); }
+    if (act === 'save') return infSave();
+    if (act === 'png') return infPng();
+    if (act === 'svg') return infSvg();
+    if (act === 'pdf') return window.print();
+    if (act === 'cat') { infSave(true); const wk = clone(w); return catalogDialog({ title: w.data.title, fmt: 'infographic', disc: 'dped', lvl: 'pro', goal: 'Визуально структурировать учебный материал', desc: 'Шаблон: ' + (w.tname || w.name), tags: ['инфографика'], extra: { work: wk, link: { mod: 'inf', workId: w.savedId } } }); }
+  }
+});
+infRoot.addEventListener('input', e => {
+  if (e.target.id === 'infQ') { INFS.q = e.target.value; const pos = e.target.selectionStart; infRender(); const i = $('infQ'); i.focus(); i.setSelectionRange(pos, pos); return; }
+  const el = e.target.closest('.ed[data-p]'); if (el && INFS.sel) SETP(INFS.sel.data, el.dataset.p, el.textContent);
+});
+infRoot.addEventListener('change', e => { if (e.target.id === 'infFile') { const f = e.target.files[0]; e.target.value = ''; if (!f) return; f.text().then(t => { try { const j = JSON.parse(t), a = Array.isArray(j) ? j : j.works; if (!Array.isArray(a)) throw 0; infImport(a); } catch (x) { toast('Не удалось прочитать файл'); } }); } });
+infRoot.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classList.contains('ed')) { e.preventDefault(); e.target.blur(); } });
+infRoot.addEventListener('paste', e => { if (e.target.classList.contains('ed')) { e.preventDefault(); document.execCommand('insertText', false, (e.clipboardData || window.clipboardData).getData('text/plain')); } });
+infRoot.addEventListener('focusout', e => { if (INFS.sel && INFS.sel.type === 'donut' && e.target.dataset && /\.value$/.test(e.target.dataset.p || '')) infRender(); });
+
+/* ---------- Рубрикатор: число уровней ---------- */
+const scaleNames = INF.scaleNames;
+const isDefPts = d => d.points.every((v, i) => v === (d.levels.length - i) + ' б.');
+function infResize(n) {
+  const d = INFS.sel.data; n = Math.max(2, Math.min(6, n)); const def = isDefPts(d);
+  while (d.levels.length < n) { const L = d.levels.length, at = L - 1; d.levels.splice(at, 0, scaleNames[L - 3] || ('Уровень ' + L)); d.points.splice(at, 0, '0'); d.rows.forEach(r => r.cells.splice(at, 0, 'Описание уровня')); }
+  while (d.levels.length > n) { const at = d.levels.length - 2; d.levels.splice(at, 1); d.points.splice(at, 1); d.rows.forEach(r => r.cells.splice(at, 1)); }
+  if (def) d.points = d.levels.map((_, i) => (n - i) + ' б.');
+}
+function infDelLevel(i) {
+  const d = INFS.sel.data; if (d.levels.length <= 2) return toast('Минимум 2 уровня'); const def = isDefPts(d);
+  d.levels.splice(i, 1); d.points.splice(i, 1); d.rows.forEach(r => r.cells.splice(i, 1));
+  if (def) { const n = d.levels.length; d.points = d.levels.map((_, k) => (n - k) + ' б.'); }
+}
+
+/* =========================================================
+   5. МОДУЛЬ «EDUVIDEO BUILDER» — конструктор образовательного видео
+   ========================================================= */
+const VT = {
+  'Видеолекция': 'Проблема,Цель,Ключевое понятие,Объяснение,Пример,Визуализация,Вопрос,Вывод,Рефлексия',
+  'Скринкаст': 'Цель,Проблема,Интерфейс,Демонстрация,Действие обучающегося,Результат,Типичная ошибка,Самостоятельное задание',
+  'Демонстрационное видео': 'Проблема,Готовый результат,Оборудование,Компоненты,Схема,Подключение,Запуск,Результат,Типичная ошибка,Задание',
+  'Видеоинструкция': 'Цель,Шаг 1,Шаг 2,Шаг 3,Шаг 4,Результат,Типичные ошибки,Самостоятельное задание',
+  'Объясняющая анимация': 'Проблема,Объекты,Процесс,Изменение,Результат,Объяснение,Вывод',
+  '«Говорящая голова»': 'Введение,Проблема,Объяснение,Визуальная вставка,Пример,Вопрос,Вывод',
+  'AI-аватар': 'Приветствие,Проблема,Объяснение,Визуальный материал,Вопрос,Вывод',
+  'Интерактивное видео': 'Видео,Пауза,Вопрос,Действие обучающегося,Ответ,Обратная связь,Продолжение,Рефлексия'
+};
+const AUD = ['Школьники', 'Бакалавры', 'Магистранты', 'Преподаватели'];
+const AUD_LVL = { 'Школьники': 'school', 'Бакалавры': 'bach', 'Магистранты': 'master', 'Преподаватели': 'pro' };
+const mmss = s => Math.floor(s / 60) + ':' + String(Math.round(s % 60)).padStart(2, '0');
+const defVideo = () => ({ type: 'Видеолекция', topic: '', aud: 'Бакалавры', pre: '', goal: '', res: '', dur: 5, inter: 'Средняя', ai: false, vc: false, blocks: [],
+  chain: [{ o: 'Объект', a: 'Действие', c: 'Изменение' }], layout: 'left', avatar: { who: 'Преподаватель', voice: 'Спокойный', style: 'Академический' } });
+let V = defVideo(), vidReady = false;
+function vidLoad() { V = Object.assign(defVideo(), store.get('eh_video', {})); }
+const vidPersist = () => store.set('eh_video', V);
+function vidAdopt(p) { V = Object.assign(defVideo(), clone(p)); vidPersist(); if (vidReady) vidSync(); }
+vidLoad();
+
+/* Заполняет поля формы данными проекта */
+function vidSync() {
+  const m = { vtype: 'type', vtopic: 'topic', vaud: 'aud', vpre: 'pre', vgoal: 'goal', vres: 'res', vdur: 'dur', vint: 'inter' };
+  for (const id in m) $(id).value = V[m[id]];
+  $('vai').checked = V.ai; $('vvc').checked = V.vc;
+  vidExtras(); vidBlocks(); vidTable(); regDraw(); $('vexp').innerHTML = '';
+}
+function vidShow() {
+  if (!vidReady) {
+    vidReady = true;
+    $('vtype').innerHTML = Object.keys(VT).map(k => `<option>${k}</option>`).join('');
+    $('vaud').innerHTML = AUD.map(k => `<option>${k}</option>`).join('');
+    const bind = { vtype: 'type', vtopic: 'topic', vaud: 'aud', vpre: 'pre', vgoal: 'goal', vres: 'res', vdur: 'dur', vint: 'inter' };
+    for (const id in bind) $(id).addEventListener('input', e => { V[bind[id]] = e.target.value; vidPersist(); if (id === 'vtype') vidExtras(); });
+    $('vai').onchange = e => { V.ai = e.target.checked; vidPersist(); }; $('vvc').onchange = e => { V.vc = e.target.checked; vidPersist(); };
+    $('vMake').onclick = vidMake; $('vAdd').onclick = () => { V.blocks.push({ t: 'Новый блок', txt: '', scr: '', act: '', vis: '', time: '', x: {} }); vidPersist(); vidBlocks(); vidTable(); };
+    $('vSpec').onclick = () => { const p = $('vspec'); p.textContent = vidSpec(); p.classList.remove('hide'); };
+    $('vExp').onclick = vidExpertise;
+    document.querySelectorAll('[data-vdl]').forEach(b => b.onclick = () => vidDownload(b.dataset.vdl));
+    $('vSave').onclick = vidToCatalog;
+    $('vReset').onclick = () => openModal(`${dlgHead('Очистить проект?')}<div class="dlg-body"><p>Поля, блоки и раскадровка будут сброшены. Сохранённые в каталоге ресурсы не затрагиваются.</p><div class="row tight" style="justify-content:flex-end"><button class="btn" data-close>Отмена</button><button class="btn p" id="vrOk">Очистить</button></div></div>`) || ($('vrOk').onclick = () => { V = defVideo(); vidPersist(); vidSync(); closeModal(); });
+    $('vblocks').addEventListener('click', e => {
+      const b = e.target.closest('[data-b]'); if (!b) return; const i = +b.dataset.i, a = b.dataset.b;
+      if (a === 'edit') return vidEditBlock(i);
+      if (a === 'del') V.blocks.splice(i, 1);
+      if (a === 'up' && i > 0) [V.blocks[i - 1], V.blocks[i]] = [V.blocks[i], V.blocks[i - 1]];
+      if (a === 'down' && i < V.blocks.length - 1) [V.blocks[i + 1], V.blocks[i]] = [V.blocks[i], V.blocks[i + 1]];
+      vidPersist(); vidBlocks(); vidTable();
+    });
+    $('vsb').addEventListener('input', e => { const t = e.target; if (t.dataset.k) { V.blocks[+t.dataset.i][t.dataset.k] = t.value; vidPersist(); } });
+    $('vextra').addEventListener('input', e => vidExtraInput(e)); $('vextra').addEventListener('click', e => vidExtraClick(e));
+    regInit(); vidSync();
+  }
+}
+/* Каркас с равномерной разбивкой времени */
+function vidMake() {
+  const dur = (+V.dur || 5) * 60, n = VT[V.type].split(',');
+  V.blocks = n.map((t, i) => ({ t, txt: '', scr: '', act: '', vis: '', time: mmss(dur / n.length * i), x: {} }));
+  vidPersist(); vidBlocks(); vidTable(); toast('Каркас создан: ' + n.length + ' блоков');
+}
+function vidBlocks() {
+  $('vblocks').innerHTML = V.blocks.length ? V.blocks.map((b, i) => `<div class="blk"><span class="num">${i + 1}</span><div class="tt"><b>${esc(b.t)}</b><small>${esc(b.txt || 'Текст не заполнен')}</small></div>
+    <button class="btn sm" data-b="edit" data-i="${i}">✎ Изменить</button><button class="btn sm ic" data-b="up" data-i="${i}" aria-label="Вверх">↑</button><button class="btn sm ic" data-b="down" data-i="${i}" aria-label="Вниз">↓</button><button class="btn sm bad" data-b="del" data-i="${i}">✕ Удалить</button></div>`).join('')
+    : '<p class="muted">Нажмите «Создать шаблон», чтобы получить каркас выбранного вида видео.</p>';
+}
+function vidTable() {
+  $('vsb').innerHTML = '<thead><tr><th>Время</th><th>Блок</th><th>Голос / текст</th><th>Что на экране</th><th>Действие обучающегося</th><th>Визуальный материал</th></tr></thead><tbody>' +
+    V.blocks.map((b, i) => `<tr><td style="width:70px"><input data-i="${i}" data-k="time" value="${esc(b.time)}"></td><td style="width:130px;padding:9px 8px;font-weight:600">${esc(b.t)}</td>` +
+      ['txt', 'scr', 'act', 'vis'].map(k => `<td><textarea rows="2" data-i="${i}" data-k="${k}">${esc(b[k])}</textarea></td>`).join('') + '</tr>').join('') + '</tbody>';
+}
+/* Окно «Изменить»: у видеоинструкции есть 4 специальных поля на каждый шаг */
+function vidEditBlock(i) {
+  const b = V.blocks[i], x = b.x || {}, f = (id, l, v, rows) => `<div class="field"><label class="f">${l}</label><${rows ? 'textarea rows="' + rows + '"' : 'input'} id="${id}"${rows ? '>' + esc(v || '') + '</textarea>' : ' value="' + esc(v || '') + '">'}</div>`;
+  openModal(`${dlgHead('Блок ' + (i + 1) + ': ' + esc(b.t))}<form class="dlg-body" id="blkForm">${f('be-t', 'Название блока', b.t)}<div class="row"><div>${f('be-time', 'Время', b.time)}</div></div>
+    ${f('be-txt', 'Голос / текст', b.txt, 3)}${f('be-scr', 'Что на экране', b.scr, 2)}${f('be-act', 'Действие обучающегося', b.act, 2)}${f('be-vis', 'Визуальный материал', b.vis, 2)}
+    ${V.type === 'Видеоинструкция' ? `<h3>Поля шага инструкции</h3>${f('be-show', 'Что показать', x.show, 2)}${f('be-say', 'Что сказать', x.say, 2)}${f('be-do', 'Что сделать студенту', x.do, 2)}${f('be-check', 'Как проверить', x.check, 2)}` : ''}
+    <div class="row tight" style="justify-content:flex-end"><button type="button" class="btn" data-close>Отмена</button><button class="btn p" type="submit">Сохранить</button></div></form>`);
+  $('be-t').focus();
+  $('blkForm').onsubmit = e => {
+    e.preventDefault(); const g = id => $(id) ? $(id).value : '';
+    Object.assign(b, { t: g('be-t').trim() || b.t, time: g('be-time'), txt: g('be-txt'), scr: g('be-scr'), act: g('be-act'), vis: g('be-vis') });
+    if (V.type === 'Видеоинструкция') b.x = { show: g('be-show'), say: g('be-say'), do: g('be-do'), check: g('be-check') };
+    vidPersist(); vidBlocks(); vidTable(); closeModal();
+  };
+}
+
+/* ---------- Параметры, зависящие от вида видео ---------- */
+function vidExtras() {
+  const t = V.type, el = $('vextra'); let h = '';
+  const sel = (k, arr, label) => `<div class="field"><label class="f">${label}</label><select data-av="${k}">${arr.map(o => `<option ${V.avatar[k] === o ? 'selected' : ''}>${o}</option>`).join('')}</select></div>`;
+  if (t === 'Видеоинструкция') h = '<div class="notice" style="margin-bottom:12px">💡 В окне «✎ Изменить» у каждого шага есть поля: <b>Что показать · Что сказать · Что сделать студенту · Как проверить</b>.</div>';
+  if (t === 'Объясняющая анимация') h = `<div style="margin-bottom:12px"><label class="f">Цепочка «Объект → Действие → Изменение»</label>${V.chain.map((c, i) => `<div class="chain"><input data-ch="${i}" data-k="o" value="${esc(c.o)}" placeholder="Объект"><input data-ch="${i}" data-k="a" value="${esc(c.a)}" placeholder="Действие"><input data-ch="${i}" data-k="c" value="${esc(c.c)}" placeholder="Изменение"><button class="btn sm bad" data-chdel="${i}">✕</button></div>`).join('')}<button class="btn sm" data-chadd="1">+ Добавить звено</button></div>`;
+  if (t === '«Говорящая голова»') {
+    const L = V.layout, T = '<div style="background:var(--m-vid)">Преподаватель</div>', Sl = '<div style="background:var(--m-ar);flex:2">Слайд</div>';
+    h = `<div style="margin-bottom:12px"><label class="f">Схема экрана</label><div class="seg" style="margin-bottom:8px">${[['left', 'Преподаватель слева'], ['right', 'Преподаватель справа'], ['pip', 'Окошко в углу']].map(([k, l]) => `<button class="${L === k ? 'on' : ''}" data-lay="${k}">${l}</button>`).join('')}</div>
+      <div class="zones" style="${L === 'pip' ? 'position:relative;display:block' : ''}">${L === 'left' ? T + Sl : L === 'right' ? Sl + T : `<div style="background:var(--m-ar);height:100%;display:grid;place-items:center">Слайд</div><div style="position:absolute;right:14px;bottom:14px;width:90px;height:60px;background:var(--m-vid);display:grid;place-items:center">Препод.</div>`}</div></div>`;
+  }
+  if (t === 'AI-аватар') h = `<div class="row">${sel('who', ['Преподаватель', 'Преподавательница', 'Нейтральный ассистент', 'Мультяшный персонаж'], 'Аватар')}${sel('voice', ['Спокойный', 'Энергичный', 'Дружелюбный', 'Строгий'], 'Голос')}${sel('style', ['Академический', 'Разговорный', 'Игровой'], 'Стиль подачи')}</div>`;
+  el.innerHTML = h;
+}
+function vidExtraInput(e) {
+  const t = e.target; if (t.dataset.ch !== undefined) V.chain[+t.dataset.ch][t.dataset.k] = t.value;
+  if (t.dataset.av) V.avatar[t.dataset.av] = t.value; vidPersist();
+}
+function vidExtraClick(e) {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.chadd) V.chain.push({ o: '', a: '', c: '' });
+  else if (b.dataset.chdel !== undefined) V.chain.splice(+b.dataset.chdel, 1);
+  else if (b.dataset.lay) V.layout = b.dataset.lay; else return;
+  vidPersist(); vidExtras();
+}
+
+/* ---------- ТЗ для AI-кодера ---------- */
+function vidSpec() {
+  const k = $('vctype').value, goal = V.goal || '—';
+  const reqs = { 'Тест': 'вопросы с одним верным ответом, мгновенная обратная связь с объяснением, итоговый балл', 'Калькулятор': 'поля ввода с валидацией, пошаговое решение, пример по умолчанию', 'Симулятор': 'ползунки параметров, визуализация результата в реальном времени, кнопка «сброс»', 'Интерактивная схема': 'кликабельные узлы с пояснениями, подсветка связей', 'Визуализация': 'график/диаграмма по данным, переключение режимов отображения', 'Мини-тренажёр': 'серия коротких заданий, счётчик попыток, разбор типичных ошибок' }[k];
+  return `ТЗ для AI-кодера (вайбкодинг)\n\nКомпонент: ${k}\nТема: ${V.topic || '—'}\nАудитория: ${V.aud}\nПредварительные знания: ${V.pre || '—'}\nОбразовательная цель: ${goal}\nПланируемый результат: ${V.res || '—'}\n\nФункциональные требования: ${reqs}.\nТехнические требования: один автономный HTML-файл (HTML5 + CSS3 + Vanilla JS), без бэкенда и внешних зависимостей; адаптивная вёрстка (телефон/планшет/ПК); русскоязычный интерфейс; доступность (фокус, контраст, подписи).\nПедагогические требования: каждое действие ученика даёт понятную обратную связь; типичные ошибки объясняются, а не просто отмечаются; компонент можно встроить в видео как «паузу с действием».`;
+}
+
+/* ---------- Мини-симулятор: линейная регрессия (точки можно перетаскивать) ---------- */
+const REG = { P: [[1, 1.2], [2, 1.9], [3, 3.4], [4, 3.8], [5, 5.1], [6, 5.7]], m: 0.5, b: 0, drag: -1 };
+const RX = x => 40 + x * 68, RY = y => 290 - y * 38, RXi = px => (px - 40) / 68, RYi = py => (290 - py) / 38;
+function regStats(m, b) { let e = 0; REG.P.forEach(([x, y]) => e += (y - m * x - b) ** 2); return e / REG.P.length; }
+function regDraw() {
+  const c = $('reg'); if (!c) return; const g = c.getContext('2d'), cs = getComputedStyle(document.documentElement);
+  const ink = cs.getPropertyValue('--ink').trim(), mut = cs.getPropertyValue('--muted').trim(), line = cs.getPropertyValue('--line-2').trim(), acc = cs.getPropertyValue('--m-vid').trim(), brand = cs.getPropertyValue('--brand').trim();
+  g.clearRect(0, 0, c.width, c.height); g.lineWidth = 1; g.strokeStyle = line; g.fillStyle = mut; g.font = '12px Inter,sans-serif';
+  for (let x = 0; x <= 7; x++) { g.beginPath(); g.moveTo(RX(x), 20); g.lineTo(RX(x), 290); g.stroke(); g.fillText(x, RX(x) - 3, 306); }
+  for (let y = 0; y <= 7; y++) { g.beginPath(); g.moveTo(40, RY(y)); g.lineTo(520, RY(y)); g.stroke(); g.fillText(y, 22, RY(y) + 4); }
+  g.strokeStyle = brand; g.lineWidth = 3; g.beginPath(); g.moveTo(RX(0), RY(REG.b)); g.lineTo(RX(7), RY(REG.m * 7 + REG.b)); g.stroke();
+  g.lineWidth = 1.5; REG.P.forEach(([x, y]) => { g.strokeStyle = acc; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(RX(x), RY(y)); g.lineTo(RX(x), RY(REG.m * x + REG.b)); g.stroke(); g.setLineDash([]); });
+  REG.P.forEach(([x, y]) => { g.fillStyle = acc; g.beginPath(); g.arc(RX(x), RY(y), 7, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); });
+  const e = regStats(REG.m, REG.b);
+  $('kv').textContent = REG.m.toFixed(2); $('bv').textContent = REG.b.toFixed(2); $('slope').value = REG.m; $('icpt').value = REG.b;
+  $('mse').textContent = 'MSE = ' + e.toFixed(2) + (e < 0.15 ? '  ✓ прямая подобрана отлично' : '');
+}
+function regBest() {
+  const n = REG.P.length; let sx = 0, sy = 0, sxx = 0, sxy = 0; REG.P.forEach(([x, y]) => { sx += x; sy += y; sxx += x * x; sxy += x * y; });
+  const d = n * sxx - sx * sx; if (!d) return; REG.m = (n * sxy - sx * sy) / d; REG.b = (sy - REG.m * sx) / n; regDraw();
+}
+function regInit() {
+  $('slope').oninput = e => { REG.m = +e.target.value; regDraw(); }; $('icpt').oninput = e => { REG.b = +e.target.value; regDraw(); };
+  $('regBest').onclick = regBest; $('regReset').onclick = () => { REG.P = [[1, 1.2], [2, 1.9], [3, 3.4], [4, 3.8], [5, 5.1], [6, 5.7]]; REG.m = .5; REG.b = 0; regDraw(); };
+  const c = $('reg'), pos = e => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) * c.width / r.width, (e.clientY - r.top) * c.height / r.height]; };
+  c.onpointerdown = e => { const [x, y] = pos(e); let best = -1, bd = 22; REG.P.forEach(([px, py], i) => { const d = Math.hypot(RX(px) - x, RY(py) - y); if (d < bd) { bd = d; best = i; } }); if (best >= 0) { REG.drag = best; c.setPointerCapture(e.pointerId); } };
+  c.onpointermove = e => { if (REG.drag < 0) return; const [x, y] = pos(e); REG.P[REG.drag] = [Math.min(7, Math.max(0.2, RXi(x))), Math.min(7, Math.max(0, RYi(y)))]; regDraw(); };
+  c.onpointerup = c.onpointercancel = () => REG.drag = -1;
+  new MutationObserver(regDraw).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+}
+
+/* ---------- Педагогическая экспертиза (10 критериев) ---------- */
+function vidExpertise() {
+  const f = v => v && String(v).trim().length > 2, has = r => V.blocks.some(b => r.test(b.t)), filled = k => V.blocks.filter(b => b[k] && b[k].trim()).length;
+  const C = [
+    ['Сформулирована образовательная цель', f(V.goal), 'Запишите цель в виде «обучающийся поймёт / сможет…».'],
+    ['Указан планируемый результат', f(V.res), 'Опишите наблюдаемый результат: что студент сможет сделать после видео.'],
+    ['Учтены предварительные знания', f(V.pre), 'Укажите, что нужно знать до просмотра, — это поможет выбрать темп.'],
+    ['Есть проблемная постановка', has(/Проблем|Введение|Приветств|Цель/), 'Начните с проблемы или вопроса, который мотивирует смотреть дальше.'],
+    ['Есть действие обучающегося', has(/Действие|Задание|Пауза|Самостоятельн/) || filled('act') > 0, 'Добавьте момент, где студент что-то делает сам (пауза, задание, ввод ответа).'],
+    ['Есть вопрос / проверка понимания', has(/Вопрос|Проверк|Задание/), 'Вставьте вопрос или мини-тест — обратная связь закрепляет понимание.'],
+    ['Есть вывод или рефлексия', has(/Вывод|Рефлексия|Результат/), 'Завершите итогом: что узнали и где применить.'],
+    ['Длительность разумна (до 12 минут)', (+V.dur || 0) > 0 && +V.dur <= 12, 'Разбейте длинное видео на несколько коротких — внимание падает после 6–9 минут.'],
+    ['Раскадровка заполнена хотя бы наполовину', V.blocks.length > 0 && filled('txt') >= V.blocks.length / 2, 'Заполните «Голос / текст» и «Что на экране» хотя бы для половины блоков.'],
+    ['Указаны тема и аудитория', f(V.topic) && !!V.aud, 'Введите тему — по ней вы и ваши студенты найдёте видео.']
+  ];
+  const ok = C.filter(c => c[1]).length;
+  $('vexp').innerHTML = `<div class="score"><b>${ok}/10</b><div class="bar"><i style="width:${ok * 10}%"></i></div><span class="muted">${ok >= 9 ? 'Отлично' : ok >= 6 ? 'Хорошо, есть что улучшить' : 'Нужна доработка'}</span></div>` +
+    C.map(c => `<div class="crit ${c[1] ? 'y' : 'n'}"><span class="st">${c[1] ? '✓' : '!'}</span><div><b>${c[1] ? '✓ Соответствует' : '⚠ Требует доработки'}:</b> ${c[0]}${c[1] ? '' : `<br><small>${c[2]}</small>`}</div></div>`).join('');
+}
+
+/* ---------- Экспорт ---------- */
+function vidText() {
+  let t = `# Сценарий: ${V.type}\n\nТема: ${V.topic}\nАудитория: ${V.aud}\nЦель: ${V.goal}\nРезультат: ${V.res}\nПредварительные знания: ${V.pre}\nМинут: ${V.dur} | Интерактивность: ${V.inter} | ИИ: ${V.ai ? 'да' : 'нет'} | Вайбкодинг: ${V.vc ? 'да' : 'нет'}\n`;
+  if (V.type === 'Объясняющая анимация') t += '\n## Цепочка «Объект → Действие → Изменение»\n' + V.chain.map(c => `- ${c.o} → ${c.a} → ${c.c}`).join('\n') + '\n';
+  if (V.type === '«Говорящая голова»') t += '\nСхема экрана: ' + { left: 'преподаватель слева, слайд справа', right: 'слайд слева, преподаватель справа', pip: 'слайд на весь экран, преподаватель в углу' }[V.layout] + '\n';
+  if (V.type === 'AI-аватар') t += `\nАватар: ${V.avatar.who}; голос: ${V.avatar.voice}; стиль: ${V.avatar.style}\n`;
+  t += '\n## Каркас\n' + V.blocks.map((b, i) => `${i + 1}. ${b.t}`).join('\n') + '\n\n## Раскадровка\n' + V.blocks.map(b => {
+    let s = `- [${b.time}] ${b.t} | голос: ${b.txt} | экран: ${b.scr} | действие: ${b.act} | визуал: ${b.vis}`;
+    if (b.x && (b.x.show || b.x.say || b.x.do || b.x.check)) s += `\n    показать: ${b.x.show || ''}; сказать: ${b.x.say || ''}; студенту: ${b.x.do || ''}; проверить: ${b.x.check || ''}`;
+    return s;
+  }).join('\n');
+  return t + '\n\n## ТЗ\n' + vidSpec();
+}
+function vidDownload(f) {
+  const t = vidText();
+  dl('scenario.' + f, f === 'html' ? `<!doctype html><meta charset="utf-8"><title>Сценарий</title><pre style="white-space:pre-wrap;font:15px/1.5 sans-serif;max-width:800px;margin:20px auto">${esc(t)}</pre>` : t, f === 'html' ? 'text/html;charset=utf-8' : 'text/plain;charset=utf-8');
+}
+function vidToCatalog() {
+  catalogDialog({ title: V.topic || ('Сценарий: ' + V.type), fmt: 'video', disc: 'dped', lvl: AUD_LVL[V.aud] || 'bach', goal: V.goal, desc: V.type + (V.res ? '. Результат: ' + V.res : ''), tags: ['видео', V.type.toLowerCase()], extra: { body: vidText(), project: clone(V), link: { mod: 'vid' } } });
+}
+
+/* =========================================================
+   6. МОДУЛЬ «WEBAR-ЛАБОРАТОРИЯ» (A-Frame + AR.js)
+   ---------------------------------------------------------
+   Сцена живёт в изолированном iframe с чистой AR.js-страницей — так камера и 3D
+   получают правильные размеры на телефоне. Тот же код превращается в автономный
+   .html-файл (генератор шаблонов): arPage(cfg) → готовая страница.
+   ========================================================= */
+const AR_JS = ['https://aframe.io/releases/1.3.0/aframe.min.js', 'https://cdn.jsdelivr.net/gh/AR-js-org/AR.js@3.4.5/aframe/build/aframe-ar.js'];
+
+/* ---- Каталог моделей для интерфейса (сами 3D-модели строятся в arRuntime) ---- */
+const AR_MODELS = [
+  { id: 'atom', em: '⚛️', name: 'Модель атома', disc: 'phys', desc: 'Ядро (протоны и нейтроны) и электроны на оболочках. Элементы: H, He, C, O, Ne.', q: 'Почему электроны не «падают» на ядро?' },
+  { id: 'solar', em: '🪐', name: 'Солнечная система', disc: 'phys', desc: 'Солнце, 5 планет с орбитами, Луна у Земли. Разная скорость обращения.', q: 'Почему у ближних планет год короче?' },
+  { id: 'solids', em: '🧊', name: 'Геометрические тела', disc: 'math', desc: '5 платоновых тел, конус, цилиндр, сфера, тор. Подсчёт граней, рёбер, вершин и формула Эйлера.', q: 'Проверьте формулу Эйлера V − E + F = 2.' },
+  { id: 'globe', em: '🌍', name: 'Интерактивный глобус', disc: 'geo', desc: 'Вращающаяся Земля, сетка параллелей и меридианов, ось и экватор.', q: 'Какая широта и долгота у Кызылорды?' },
+  { id: 'molecule', em: '🧪', name: 'Молекулы', disc: 'chem', desc: 'H₂O, CO₂, CH₄, NH₃: форма молекул и углы между связями.', q: 'Почему молекула воды угловая, а CO₂ — линейная?' },
+  { id: 'dna', em: '🧬', name: 'Двойная спираль ДНК', disc: 'bio', desc: 'Две цепи, комплементарные пары A–T и G–C, 10 пар на виток.', q: 'Какая цепь комплементарна ATGC?' },
+  { id: 'graph', em: '📈', name: 'График функции в 3D', disc: 'math', desc: 'Оси координат и график: sin x, x², |x|, cos x, x³ с движущейся точкой.', q: 'Какая из функций чётная? Где график пересекает оси?' },
+  { id: 'custom', em: '🔷', name: 'Свой примитив', disc: 'dped', desc: 'Только в генераторе: простая фигура, ваш цвет и ваша подсказка.', q: 'Опишите, что вы видите.', hidden: true }
+];
+const AR_BTNS = [['color', '🎨 Цвет'], ['wire', '▦ Каркас'], ['pause', '⏯ Пауза'], ['scale', '＋/－ Размер'], ['hint', '💡 Подсказка']];
+
+/* =========================================================
+   КОД СЦЕНЫ: выполняется ВНУТРИ iframe / скачанной страницы.
+   Функция самодостаточна (не использует переменные сайта) — её исходник
+   подставляется в страницу целиком через toString().
+   cfg = { model, marker, title, hint, q, color, prim, buttons[], standalone }
+   ========================================================= */
+function arRuntime(cfg) {
+  'use strict';
+  var THREE = AFRAME.THREE;
+  var root = document.getElementById('root'), card = document.getElementById('card'), hud = document.getElementById('hud'), pill = document.getElementById('pill');
+  var st = { paused: false, wire: false, ci: 0, vi: 0, scale: 1, tinted: false };
+  var COLORS = ['#e8793a', '#2e86de', '#27ae60', '#8e44ad', '#e84393', '#f1c40f'];
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  /* --- Компонент «spin»: плавное вращение вокруг оси (останавливается кнопкой «Пауза») --- */
+  AFRAME.registerComponent('spin', {
+    schema: { speed: { default: 30 }, axis: { default: 'y' } },
+    tick: function (t, dt) {
+      if (st.paused || !dt) return;
+      var r = THREE.MathUtils.degToRad(this.data.speed * dt / 1000), o = this.el.object3D;
+      if (this.data.axis === 'x') o.rotation.x += r; else if (this.data.axis === 'z') o.rotation.z += r; else o.rotation.y += r;
+    }
+  });
+  /* --- Компонент «bond»: цилиндр между двумя точками (связи молекул, рёбра ДНК, оси) --- */
+  AFRAME.registerComponent('bond', {
+    schema: { a: { type: 'vec3' }, b: { type: 'vec3' }, r: { default: 0.03 }, color: { default: '#cccccc' } },
+    init: function () {
+      var d = this.data, A = new THREE.Vector3(d.a.x, d.a.y, d.a.z), B = new THREE.Vector3(d.b.x, d.b.y, d.b.z), dir = B.clone().sub(A), len = dir.length();
+      var m = new THREE.Mesh(new THREE.CylinderGeometry(d.r, d.r, len, 12), new THREE.MeshStandardMaterial({ color: d.color }));
+      m.position.copy(A).add(B).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+      this.el.setObject3D('mesh', m);
+    },
+    remove: function () { this.el.removeObject3D('mesh'); }
+  });
+  /* --- Компонент «follow»: точка бежит по заранее посчитанной траектории (график функции) --- */
+  AFRAME.registerComponent('follow', {
+    tick: function (t) { var p = this.el.__pts; if (st.paused || !p) return; var q = p[Math.floor((t / 55) % p.length)]; this.el.object3D.position.set(q[0], q[1], q[2]); }
+  });
+
+  /* --- Помощники построения --- */
+  var holder = document.createElement('a-entity'); holder.setAttribute('position', '0 0.55 0'); root.appendChild(holder);
+  function mk(tag, attrs, parent) { var e = document.createElement(tag); for (var k in attrs) { if (attrs[k] !== '' && attrs[k] != null) e.setAttribute(k, attrs[k]); } (parent || holder).appendChild(e); return e; }
+  function clear() { while (holder.firstChild) holder.removeChild(holder.firstChild); holder.setAttribute('scale', '1 1 1'); }
+  function p3(x, y, z) { return x.toFixed(3) + ' ' + y.toFixed(3) + ' ' + z.toFixed(3); }
+  function bond(a, b, color, r, parent) { return mk('a-entity', { bond: 'a:' + p3(a[0], a[1], a[2]) + '; b:' + p3(b[0], b[1], b[2]) + '; r:' + (r || 0.03) + '; color:' + color }, parent); }
+  function rnd(seed) { var x = Math.sin(seed * 999.7) * 10000; return x - Math.floor(x); }
+
+  /* ================= МОДЕЛЬ 1. АТОМ ================= */
+  var ATOMS = [{ n: 'Водород', s: 'H', p: 1, nn: 0, sh: [1] }, { n: 'Гелий', s: 'He', p: 2, nn: 2, sh: [2] }, { n: 'Углерод', s: 'C', p: 6, nn: 6, sh: [2, 4] }, { n: 'Кислород', s: 'O', p: 8, nn: 8, sh: [2, 6] }, { n: 'Неон', s: 'Ne', p: 10, nn: 10, sh: [2, 8] }];
+  function buildAtom(v) {
+    var a = ATOMS[v]; clear(); var A = a.p + a.nn, R = 0.045 * Math.cbrt(A) + 0.02;
+    for (var i = 0; i < A; i++) { // нуклоны — случайные точки внутри маленького шара
+      var th = 2 * Math.PI * rnd(i + 1), ph = Math.acos(2 * rnd(i + 50) - 1), r = R * Math.cbrt(rnd(i + 100));
+      mk('a-sphere', { position: p3(r * Math.sin(ph) * Math.cos(th), r * Math.cos(ph), r * Math.sin(ph) * Math.sin(th)), radius: 0.05, color: i < a.p ? '#c0392b' : '#95a5a6', 'class': i < a.p ? 'tint' : '' });
+    }
+    a.sh.forEach(function (n, s) { // электронные оболочки: кольцо + электроны на орбите
+      var rad = 0.36 + s * 0.24, g = mk('a-entity', { rotation: '0 0 ' + (s * 55) });
+      mk('a-torus', { radius: rad, 'radius-tubular': 0.004, rotation: '90 0 0', material: 'color:#9aa5b1;opacity:0.6;transparent:true' }, g);
+      for (var j = 0; j < n; j++) { var o = mk('a-entity', { rotation: '0 ' + (360 / n * j) + ' 0', spin: 'speed:' + (70 - s * 18) + ';axis:y' }, g); mk('a-sphere', { position: rad + ' 0 0', radius: 0.045, color: '#2e86de' }, o); }
+    });
+    return { title: a.n + ' (' + a.s + ')', text: 'Z = ' + a.p + ': ' + a.p + ' протонов (красные), ' + a.nn + ' нейтронов (серые) и ' + a.p + ' электронов на оболочках: ' + a.sh.join(' + ') + '.', q: 'Почему электроны не «падают» на ядро? Чем атомы разных элементов отличаются друг от друга?' };
+  }
+
+  /* ================= МОДЕЛЬ 2. СОЛНЕЧНАЯ СИСТЕМА ================= */
+  var PL = [['Меркурий', 0.04, 0.3, '#b1b1b1', 95], ['Венера', 0.065, 0.44, '#e8c07a', 72], ['Земля', 0.07, 0.6, '#3b82f6', 56], ['Марс', 0.055, 0.75, '#d9552b', 42], ['Юпитер', 0.13, 0.97, '#d9a36b', 24]];
+  function buildSolar() {
+    clear(); holder.setAttribute('scale', '0.72 0.72 0.72');
+    mk('a-sphere', { radius: 0.2, material: 'shader:flat;color:#ffcc33', 'class': 'tint' });
+    PL.forEach(function (p, i) {
+      mk('a-ring', { 'radius-inner': p[2] - 0.004, 'radius-outer': p[2] + 0.004, rotation: '-90 0 0', material: 'color:#8893a0;opacity:0.5;transparent:true;side:double' });
+      var piv = mk('a-entity', { rotation: '0 ' + (i * 70) + ' 0', spin: 'speed:' + p[4] + ';axis:y' }), pl = mk('a-sphere', { position: p[2] + ' 0 0', radius: p[1], color: p[3] }, piv);
+      if (i === 2) { var mo = mk('a-entity', { spin: 'speed:180;axis:y' }, pl); mk('a-sphere', { position: '0.13 0 0', radius: 0.022, color: '#d0d0d0' }, mo); }
+    });
+    return { title: 'Солнечная система', text: 'От Солнца: Меркурий (серый), Венера (жёлтая), Земля (синяя, с Луной), Марс (красный), Юпитер (бежевый). Размеры и расстояния показаны не в масштабе.', q: 'Почему у ближних к Солнцу планет «год» короче? Какая планета самая большая?' };
+  }
+
+  /* ================= МОДЕЛЬ 3. ГЕОМЕТРИЧЕСКИЕ ТЕЛА ================= */
+  var SOLG = { box: 'primitive:box;width:0.6;height:0.6;depth:0.6', tetrahedron: 'primitive:tetrahedron;radius:0.46', octahedron: 'primitive:octahedron;radius:0.46', dodecahedron: 'primitive:dodecahedron;radius:0.42', icosahedron: 'primitive:icosahedron;radius:0.45',
+    cone: 'primitive:cone;radiusBottom:0.35;radiusTop:0;height:0.7', cylinder: 'primitive:cylinder;radius:0.3;height:0.7', sphere: 'primitive:sphere;radius:0.4', torus: 'primitive:torus;radius:0.3;radiusTubular:0.1' };
+  var SOL = [['Куб (гексаэдр)', 'box', 6, 12, 8, 'Все грани — квадраты.'], ['Тетраэдр', 'tetrahedron', 4, 6, 4, 'Все грани — правильные треугольники.'], ['Октаэдр', 'octahedron', 8, 12, 6, 'Двойственный кубу.'], ['Додекаэдр', 'dodecahedron', 12, 30, 20, 'Грани — правильные пятиугольники.'], ['Икосаэдр', 'icosahedron', 20, 30, 12, 'Грани — правильные треугольники.'],
+    ['Конус', 'cone', 0, 0, 0, 'Основание-круг и боковая поверхность; одна вершина.'], ['Цилиндр', 'cylinder', 0, 0, 0, 'Два круглых основания и боковая поверхность.'], ['Шар (сфера)', 'sphere', 0, 0, 0, 'Все точки поверхности равноудалены от центра.'], ['Тор', 'torus', 0, 0, 0, 'Поверхность «бублика»; эйлерова характеристика равна 0.']];
+  function buildSolids(v) {
+    var s = SOL[v]; clear();
+    mk('a-entity', { geometry: SOLG[s[1]], material: 'color:#e8793a;metalness:0.1;roughness:0.55', 'class': 'tint', spin: 'speed:22;axis:y' });
+    if (s[2]) return { title: s[0], text: 'Граней F = ' + s[2] + ', рёбер E = ' + s[3] + ', вершин V = ' + s[4] + '. Проверка: V − E + F = ' + s[4] + ' − ' + s[3] + ' + ' + s[2] + ' = ' + (s[4] - s[3] + s[2]) + ' (формула Эйлера). ' + s[5], q: 'Посчитайте грани, рёбра и вершины сами. Сходится ли формула Эйлера?' };
+    return { title: s[0], text: s[5] + ' Это не многогранник.', q: 'Чем это тело отличается от многогранников? Из каких поверхностей оно состоит?' };
+  }
+
+  /* ================= МОДЕЛЬ 4. ГЛОБУС ================= */
+  var EARTH = 'https://cdn.jsdelivr.net/gh/mrdoob/three.js@r150/examples/textures/planets/earth_atmos_2048.jpg', earthOk = null;
+  (function () { var im = new Image(); im.crossOrigin = 'anonymous'; im.onload = function () { earthOk = true; if (cfg.model === 'globe') render(); }; im.onerror = function () { earthOk = false; }; im.src = EARTH; })();
+  var GL = [['Земля', 'Земля вращается вокруг оси с запада на восток; наклон оси ≈ 23,4° вызывает смену времён года.', 'Почему на экваторе тепло, а у полюсов холодно?'], ['Параллели и меридианы', 'Параллели — окружности, параллельные экватору; меридианы идут от полюса к полюсу. Вместе они задают географические координаты: широту и долготу.', 'Найдите Казахстан. Какая широта (≈ 44,8° с. ш.) и долгота (≈ 65,5° в. д.) у Кызылорды?'], ['Ось и экватор', 'Ось — воображаемая линия через полюса (красная). Экватор (жёлтый) — параллель 0°, он делит Землю на Северное и Южное полушария.', 'Сколько градусов от экватора до полюса?']];
+  function buildGlobe(v) {
+    clear(); var tilt = mk('a-entity', { rotation: '0 0 23.4' }), sp = mk('a-entity', { spin: 'speed:18;axis:y' }, tilt);
+    mk('a-sphere', { radius: 0.42, 'segments-width': 48, 'segments-height': 32, material: earthOk ? 'src:' + EARTH + ';roughness:0.9' : 'color:#2e86de', 'class': earthOk ? '' : 'tint' }, sp);
+    if (v >= 1) mk('a-sphere', { radius: 0.426, 'segments-width': 24, 'segments-height': 12, material: 'wireframe:true;color:#ffffff;opacity:0.55;transparent:true', 'class': 'tint' }, sp);
+    if (v >= 2) { bond([0, -0.68, 0], [0, 0.68, 0], '#e74c3c', 0.012, sp); mk('a-torus', { radius: 0.43, 'radius-tubular': 0.008, rotation: '90 0 0', material: 'color:#f1c40f' }, sp); }
+    return { title: GL[v][0], text: GL[v][1], q: GL[v][2] };
+  }
+
+  /* ================= МОДЕЛЬ 5. МОЛЕКУЛЫ ================= */
+  var EL = { H: ['#f4f4f4', 0.1], C: ['#3d3d3d', 0.15], O: ['#e74c3c', 0.17], N: ['#3b6fe0', 0.16] }, T = 0.42 / Math.sqrt(3);
+  var MOL = [
+    { n: 'Вода H₂O', a: [['O', 0, 0, 0], ['H', 0.277, -0.214, 0], ['H', -0.277, -0.214, 0]], b: [[0, 1], [0, 2]], t: 'Угол H–O–H ≈ 104,5°. Две неподелённые электронные пары отталкивают связи, поэтому молекула угловая и полярная — отсюда уникальные свойства воды.', q: 'Почему молекула воды угловая, а не линейная?' },
+    { n: 'Углекислый газ CO₂', a: [['C', 0, 0, 0], ['O', 0.4, 0, 0], ['O', -0.4, 0, 0]], b: [[0, 1], [0, 2]], t: 'Угол O=C=O = 180°: молекула линейная, две двойные связи. Дипольные моменты связей компенсируют друг друга — молекула неполярна.', q: 'Почему CO₂ линейная, хотя вода — угловая?' },
+    { n: 'Метан CH₄', a: [['C', 0, 0, 0], ['H', T, T, T], ['H', T, -T, -T], ['H', -T, T, -T], ['H', -T, -T, T]], b: [[0, 1], [0, 2], [0, 3], [0, 4]], t: 'Тетраэдр: угол H–C–H ≈ 109,5°. Четыре связи максимально удалены друг от друга.', q: 'Почему четыре связи расположены именно под углом 109,5°?' },
+    { n: 'Аммиак NH₃', a: [['N', 0, 0.1, 0], ['H', 0.3, -0.1, 0], ['H', -0.15, -0.1, 0.26], ['H', -0.15, -0.1, -0.26]], b: [[0, 1], [0, 2], [0, 3]], t: 'Тригональная пирамида: угол H–N–H ≈ 107°. У азота есть одна неподелённая электронная пара.', q: 'Чем форма аммиака отличается от метана?' }];
+  function buildMol(v) {
+    var m = MOL[v]; clear(); var g = mk('a-entity', { spin: 'speed:24;axis:y' });
+    m.b.forEach(function (x) { var A = m.a[x[0]], B = m.a[x[1]]; bond([A[1], A[2], A[3]], [B[1], B[2], B[3]], '#b8c0c8', 0.028, g); });
+    m.a.forEach(function (a, i) { mk('a-sphere', { position: p3(a[1], a[2], a[3]), radius: EL[a[0]][1], color: EL[a[0]][0], 'class': i === 0 ? 'tint' : '' }, g); });
+    return { title: m.n, text: m.t + ' Цвета: H — белый, C — тёмно-серый, N — синий, O — красный.', q: m.q };
+  }
+
+  /* ================= МОДЕЛЬ 6. ДНК ================= */
+  function buildDNA() {
+    clear(); var g = mk('a-entity', { spin: 'speed:20;axis:y', position: '0 -0.48 0' }), seq = 'ATGCCGTAGCTAATCG', CC = { A: '#e67e22', T: '#27ae60', G: '#2e86de', C: '#9b59b6' }, CM = { A: 'T', T: 'A', G: 'C', C: 'G' }, prev1 = null, prev2 = null;
+    for (var i = 0; i < 16; i++) {
+      var a = i * 36 * Math.PI / 180, y = i * 0.062, R = 0.22, P1 = [R * Math.cos(a), y, R * Math.sin(a)], P2 = [-P1[0], y, -P1[2]], M = [0, y, 0], b1 = seq[i], b2 = CM[b1];
+      bond(P1, M, CC[b1], 0.02, g); bond(M, P2, CC[b2], 0.02, g);
+      mk('a-sphere', { position: p3(P1[0], P1[1], P1[2]), radius: 0.04, color: '#d0d7de', 'class': 'tint' }, g); mk('a-sphere', { position: p3(P2[0], P2[1], P2[2]), radius: 0.04, color: '#d0d7de', 'class': 'tint' }, g);
+      if (prev1) { bond(prev1, P1, '#cfd8dc', 0.012, g); bond(prev2, P2, '#cfd8dc', 0.012, g); } prev1 = P1; prev2 = P2;
+    }
+    return { title: 'Двойная спираль ДНК', text: 'Две антипараллельные цепи; основания спариваются комплементарно: A–T (оранжевый–зелёный, 2 водородные связи) и G–C (синий–фиолетовый, 3 связи). Один виток ≈ 10 пар; здесь 16 пар (≈ 1,6 витка).', q: 'Если одна цепь …ATGC…, какой будет комплементарная?' };
+  }
+
+  /* ================= МОДЕЛЬ 7. ГРАФИК ФУНКЦИИ ================= */
+  var FUN = [['y = sin x', Math.sin, Math.PI, 'Периодическая (период 2π), нечётная, значения от −1 до 1. Нули в точках kπ.'], ['y = x²', function (x) { return x * x; }, 1, 'Парабола: чётная функция, ветви вверх, вершина в начале координат.'], ['y = |x|', Math.abs, 1, 'Модуль: чётная функция, график — «галочка» с вершиной в нуле.'], ['y = cos x', Math.cos, Math.PI, 'Чётная, период 2π; график sin x, сдвинутый на π/2 влево.'], ['y = x³', function (x) { return x * x * x; }, 1, 'Кубическая парабола: нечётная, возрастающая, проходит через начало координат.']];
+  function buildGraph(v) {
+    var f = FUN[v]; clear();
+    bond([-0.8, 0, 0], [0.8, 0, 0], '#e74c3c', 0.008); bond([0, -0.6, 0], [0, 0.6, 0], '#27ae60', 0.008);
+    mk('a-cone', { position: '0.82 0 0', rotation: '0 0 -90', 'radius-bottom': 0.03, 'radius-top': 0, height: 0.09, color: '#e74c3c' }); mk('a-cone', { position: '0 0.62 0', 'radius-bottom': 0.03, 'radius-top': 0, height: 0.09, color: '#27ae60' });
+    var pts = []; for (var i = 0; i <= 60; i++) { var x = -f[2] + 2 * f[2] * i / 60, X = x / f[2] * 0.7, Y = f[1](x) * 0.45; pts.push([X, Y, 0]); if (i % 2 === 0) mk('a-sphere', { position: p3(X, Y, 0), radius: 0.014, color: '#e8793a', 'class': 'tint' }); }
+    var tr = mk('a-sphere', { radius: 0.035, color: '#c0392b', follow: '' }); tr.__pts = pts;
+    return { title: f[0], text: f[3] + ' Красная ось — x, зелёная — y; красная точка бежит по графику.', q: 'Является ли функция чётной или нечётной? В каких точках график пересекает оси?' };
+  }
+
+  /* ================= «Свой примитив» (для генератора) ================= */
+  function buildCustom() {
+    clear(); var pr = cfg.prim || 'sphere';
+    mk('a-entity', { geometry: SOLG[pr] || SOLG.sphere, material: 'color:' + (cfg.color || '#e8793a') + ';metalness:0.1;roughness:0.55', 'class': 'tint', spin: 'speed:25;axis:y' });
+    return { title: cfg.title || 'Учебный объект', text: cfg.hint || '', q: cfg.q || '' };
+  }
+
+  var MODELS = { atom: { n: ATOMS.length, build: buildAtom, label: 'Следующий элемент' }, solar: { n: 1, build: buildSolar }, solids: { n: SOL.length, build: buildSolids, label: 'Следующее тело' }, globe: { n: 3, build: buildGlobe, label: 'Следующий режим' },
+    molecule: { n: MOL.length, build: buildMol, label: 'Следующая молекула' }, dna: { n: 1, build: buildDNA }, graph: { n: FUN.length, build: buildGraph, label: 'Следующая функция' }, custom: { n: 1, build: buildCustom } };
+  var M = MODELS[cfg.model] || MODELS.atom, info = null;
+
+  /* --- Кнопки HUD, подсказка, цвета --- */
+  function tint() { var c = COLORS[st.ci]; root.querySelectorAll('.tint').forEach(function (e) { e.setAttribute('material', 'color', c); }); }
+  function wire() { root.object3D.traverse(function (o) { if (o.material) { (Array.isArray(o.material) ? o.material : [o.material]).forEach(function (m) { m.wireframe = st.wire; }); } }); }
+  function showCard(open) {
+    var note = (cfg.hint && cfg.model !== 'custom') ? '<p class="note">📝 ' + esc(cfg.hint) + '</p>' : '';
+    card.innerHTML = '<b>' + esc((cfg.title && cfg.model !== 'custom') ? cfg.title : info.title) + '</b><p>' + esc(info.text) + '</p>' + note + (info.q || cfg.q ? '<p class="q">❓ ' + esc(cfg.q || info.q) + '</p>' : '');
+    if (open !== undefined) card.style.display = open ? 'block' : 'none';
+  }
+  function render() { info = M.build(st.vi); showCard(); setTimeout(function () { if (st.tinted) tint(); if (st.wire) wire(); }, 120); }
+  var BTN = { color: ['🎨 Цвет', function () { st.ci = (st.ci + 1) % COLORS.length; st.tinted = true; tint(); }], wire: ['▦ Каркас', function () { st.wire = !st.wire; wire(); }],
+    pause: ['⏸ Пауза', function (b) { st.paused = !st.paused; b.textContent = st.paused ? '▶ Пуск' : '⏸ Пауза'; }],
+    plus: ['＋', function () { st.scale = Math.min(2, st.scale * 1.15); root.setAttribute('scale', st.scale + ' ' + st.scale + ' ' + st.scale); }], minus: ['－', function () { st.scale = Math.max(0.5, st.scale / 1.15); root.setAttribute('scale', st.scale + ' ' + st.scale + ' ' + st.scale); }],
+    variant: [M.label || '', function () { st.vi = (st.vi + 1) % M.n; render(); card.style.display = 'block'; }], hint: ['💡 Подсказка', function () { card.style.display = card.style.display === 'block' ? 'none' : 'block'; }] };
+  function addBtn(id, fn) { var b = document.createElement('button'); b.textContent = BTN[id][0]; b.onclick = function () { (fn || BTN[id][1])(b); }; hud.appendChild(b); return b; }
+  var want = cfg.buttons || ['color', 'wire', 'pause', 'scale', 'hint'];
+  if (!cfg.standalone) { var cb = document.createElement('button'); cb.textContent = '✕ Закрыть'; cb.onclick = function () { parent.arStop(); }; hud.appendChild(cb); }
+  if (M.n > 1) addBtn('variant');
+  ['color', 'wire', 'pause'].forEach(function (k) { if (want.indexOf(k) >= 0) addBtn(k); });
+  if (want.indexOf('scale') >= 0) { addBtn('plus'); addBtn('minus'); }
+  if (want.indexOf('hint') >= 0) addBtn('hint');
+  if (!cfg.standalone) { var sb = document.createElement('button'); sb.textContent = '📸'; sb.onclick = function () { parent.arShot(); }; hud.appendChild(sb); }
+
+  /* --- Индикатор «маркер найден / не найден» --- */
+  var mk0 = document.getElementById('mk'); pill.textContent = 'Наведите камеру на маркер Hiro';
+  mk0.addEventListener('markerFound', function () { pill.textContent = '✓ Маркер найден'; pill.className = 'ok'; if (!card.dataset.shown) { card.dataset.shown = 1; card.style.display = 'block'; } });
+  mk0.addEventListener('markerLost', function () { pill.textContent = 'Маркер потерян — наведите камеру снова'; pill.className = ''; });
+
+  render(); /* строим выбранную модель */
+}
+
+/* ---- Страница для iframe / скачивания ---- */
+function arPage(cfg) {
+  const js = JSON.stringify(cfg, null, 2).replace(/</g, '\\u003c');
+  return `<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>WebAR — ${esc(cfg.title || (AR_MODELS.find(m => m.id === cfg.model) || {}).name || 'учебная сцена')}</title>
+<style>
+html,body{margin:0;overflow:hidden;height:100%;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a-scene{width:100%;height:100%}
+#hud{position:fixed;left:10px;right:10px;bottom:max(14px,env(safe-area-inset-bottom));display:flex;gap:6px;flex-wrap:wrap;z-index:99999}
+#hud button{font:600 15px system-ui,sans-serif;padding:10px 14px;min-height:44px;border:0;border-radius:12px;background:rgba(255,255,255,.93);color:#1b2430;box-shadow:0 2px 10px rgba(0,0,0,.3)}
+#card{display:none;position:fixed;left:10px;right:10px;top:max(10px,env(safe-area-inset-top));max-height:42vh;overflow:auto;background:rgba(255,255,255,.96);color:#1b2430;padding:12px 14px;border-radius:14px;font-size:14px;line-height:1.45;z-index:99999;box-shadow:0 4px 18px rgba(0,0,0,.35)}
+#card p{margin:6px 0 0}#card .q{font-weight:600;color:#1d4ed8}#card .note{color:#475569}
+#pill{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(14px,env(safe-area-inset-bottom)) + 62px);padding:6px 14px;border-radius:99px;background:rgba(15,23,42,.78);color:#fff;font-size:13px;z-index:99998;pointer-events:none}
+#pill.ok{background:rgba(22,163,74,.9)}
+</style>
+<!-- Библиотеки A-Frame и AR.js подключены по HTTPS, чтобы не было блокировок Mixed Content -->
+<script src="${AR_JS[0]}"><\/script>
+<script src="${AR_JS[1]}"><\/script>
+</head><body>
+<a-scene embedded arjs="sourceType:webcam;debugUIEnabled:false;" vr-mode-ui="enabled:false" renderer="logarithmicDepthBuffer:true;precision:medium;">
+  <!-- МАРКЕР: preset="hiro" — стандартный маркер Hiro. Для своего маркера замените на:
+       <a-marker id="mk" type="pattern" url="ваш-маркер.patt"> -->
+  <a-marker id="mk" preset="hiro">
+    <!-- СЮДА строится 3D-модель (см. код ниже: функции build…). Масштаб и положение — в атрибутах holder -->
+    <a-entity id="root"></a-entity>
+  </a-marker>
+  <a-entity camera></a-entity>
+</a-scene>
+<div id="pill"></div><div id="card"></div><div id="hud"></div>
+<script>
+// ==================== НАСТРОЙКИ СЦЕНЫ (меняйте здесь) ====================
+// model   — какая модель показывается: atom, solar, solids, globe, molecule, dna, graph, custom
+// title   — заголовок учебной подсказки (пусто = стандартный)
+// hint    — ТЕКСТ УЧЕБНОЙ ПОДСКАЗКИ (для model:"custom" — основной текст; для остальных — заметка преподавателя)
+// q       — вопрос или задание для обучающегося
+// prim    — 3D-примитив для model:"custom": sphere, box, cone, cylinder, torus, dodecahedron
+// color   — цвет примитива (HEX)
+// buttons — какие кнопки управления показывать: color, wire, pause, scale, hint
+var CFG = ${js};
+
+// ==================== КОД СЦЕНЫ (менять не обязательно) ====================
+// Каждая модель — функция build…: чтобы ЗАМЕНИТЬ МОДЕЛЬ, измените её содержимое
+// или подключите свою glTF-модель: mk('a-entity', {'gltf-model': 'model.glb', scale: '0.5 0.5 0.5'}).
+// Логика кнопок описана в объекте BTN (там можно изменить действие каждой кнопки).
+(${arRuntime.toString()})(CFG);
+<\/script>
+</body></html>`;
+}
+
+/* =========================================================
+   ИНТЕРФЕЙС ЛАБОРАТОРИИ
+   ========================================================= */
+let arSel = 'atom', arFrame = null, arReady = false;
+function arSelect(id) { if (AR_MODELS.some(m => m.id === id && !m.hidden)) arSel = id; if (arReady) { arModelsUI(); arSelUI(); } }
+function arModelsUI() {
+  $('armodels').innerHTML = AR_MODELS.filter(m => !m.hidden).map(m => `<button class="model ${arSel === m.id ? 'on' : ''}" data-m="${m.id}"><span class="em">${m.em}</span><b>${m.name}</b><small class="muted">${m.desc}</small></button>`).join('');
+}
+function arSelUI() { const m = AR_MODELS.find(x => x.id === arSel); $('arsel').innerHTML = `Выбрано: <b>${m.em} ${m.name}</b> — ${esc(m.desc)}`; }
+function arShow() {
+  const secure = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+  $('proto').className = 'notice ' + (secure ? 'ok' : 'warn');
+  $('proto').textContent = secure ? '✓ HTTPS / безопасный контекст — камера поддерживается' : '⚠ Страница открыта через ' + location.protocol + ' — камера недоступна. Откройте сайт по HTTPS-ссылке.';
+  if (!arReady) {
+    arReady = true;
+    $('armodels').onclick = e => { const b = e.target.closest('[data-m]'); if (b) arSelect(b.dataset.m); };
+    $('arStart').onclick = arStart;
+    $('arToCat').onclick = () => { const m = AR_MODELS.find(x => x.id === arSel); catalogDialog({ title: m.name + ' (WebAR)', fmt: 'ar', disc: m.disc, lvl: 'school', goal: m.q, desc: m.desc + ' Запускается на маркере Hiro в разделе «WebAR».', tags: ['ar', 'webar', m.id], extra: { link: { mod: 'ar', model: m.id } } }); };
+    $('rAdd').onclick = arLogAdd; $('rDl').onclick = arReport; $('rClr').onclick = () => { S.alog = []; saveLog(); arLogUI(); };
+    /* Генератор */
+    $('gmodel').innerHTML = AR_MODELS.map(m => `<option value="${m.id}">${m.em} ${m.name}</option>`).join('');
+    $('gbtn').innerHTML = AR_BTNS.map(([k, l]) => `<label class="chip on" data-b="${k}"><input type="checkbox" checked class="hide">${l}</label>`).join('');
+    $('gbtn').onclick = e => { const c = e.target.closest('[data-b]'); if (!c) return; e.preventDefault(); c.classList.toggle('on'); c.querySelector('input').checked = c.classList.contains('on'); };
+    $('gmodel').onchange = genSync; $('gDl').onclick = () => { const c = genCfg(); dl('webar-' + c.model + '.html', arPage(c), 'text/html;charset=utf-8'); toast('Файл готов — загрузите его на HTTPS-хостинг'); };
+    $('gPrint').onclick = genPrint; genSync();
+  }
+  arModelsUI(); arSelUI(); arLogUI();
+}
+function genSync() {
+  const id = $('gmodel').value, m = AR_MODELS.find(x => x.id === id);
+  $('gprimw').classList.toggle('hide', id !== 'custom'); $('gq').value = m.q; $('gtitle').value = ''; $('gtitle').placeholder = id === 'custom' ? 'Заголовок подсказки' : 'Пусто — стандартный заголовок модели';
+  $('ghint').value = id === 'custom' ? 'Опишите объект и объясните его смысл ученику.' : ''; $('ghint').placeholder = id === 'custom' ? '' : 'Необязательная заметка преподавателя — показывается под текстом модели';
+}
+function genCfg() {
+  return { model: $('gmodel').value, marker: 'hiro', title: $('gtitle').value.trim(), hint: $('ghint').value.trim(), q: $('gq').value.trim(), prim: $('gprim').value, color: $('gcol').value,
+    buttons: [...$('gbtn').querySelectorAll('.on')].map(x => x.dataset.b), standalone: true };
+}
+function genPrint() {
+  const c = genCfg(), m = AR_MODELS.find(x => x.id === c.model), url = location.href.split('#')[0]; let qr = '';
+  try { const d = document.createElement('div'); new QRCode(d, { text: url, width: 120, height: 120 }); const cv = d.querySelector('canvas'); qr = cv ? cv.toDataURL() : (d.querySelector('img') || {}).src || ''; } catch (e) { }
+  const w = window.open('', '_blank'); if (!w) return toast('Разрешите всплывающие окна для печати');
+  w.document.write(`<!doctype html><meta charset="utf-8"><title>Учебная карточка</title><style>body{font-family:Georgia,serif;text-align:center;margin:24px;color:#111}img.m{width:320px;border:1px solid #bbb;padding:10px}.t{font:600 20px sans-serif}ol{text-align:left;max-width:460px;margin:12px auto;font:15px/1.5 sans-serif}.q{border:2px dashed #888;border-radius:12px;padding:14px;max-width:460px;margin:14px auto;font:16px sans-serif}</style>
+  <h2>Учебная карточка: ${esc(c.title || m.name)}</h2><img class="m" src="https://cdn.jsdelivr.net/gh/AR-js-org/AR.js@3.4.5/data/images/hiro.png" alt="Маркер Hiro">
+  <div class="q"><b>Задание:</b> ${esc(c.q || m.q)}</div>
+  <ol><li>Откройте сайт по ссылке или QR-коду, перейдите в «WebAR».</li><li>Выберите модель «${esc(m.name)}» и нажмите «Запустить AR-камеру».</li><li>Наведите камеру на маркер и изучите модель, нажимая кнопки.</li><li>Запишите ответ на задание в тетрадь.</li></ol>
+  ${qr ? `<img src="${qr}" width="110" alt="QR"><div style="font:12px sans-serif;word-break:break-all">${esc(url)}</div>` : ''}<script>onload=function(){setTimeout(print,700)}<\/script>`);
+  w.document.close();
+}
+
+/* ---------- Запуск / остановка / скриншот ---------- */
+async function arStart() {
+  const er = $('arerr'); er.classList.add('hide');
+  const fail = m => { er.textContent = m; er.classList.remove('hide'); };
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return fail('⚠ Камера недоступна: откройте сайт по HTTPS-ссылке (на file:// и http:// камера блокируется).');
+  try { const s = await navigator.mediaDevices.getUserMedia({ video: true }); s.getTracks().forEach(t => t.stop()); }
+  catch (e) { return fail('⚠ Доступ к камере отклонён (' + e.name + '). Разрешите камеру для сайта в настройках браузера и повторите.'); }
+  arStop();
+  arFrame = document.createElement('iframe'); arFrame.allow = 'camera; fullscreen';
+  arFrame.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:99999;background:#000';
+  arFrame.srcdoc = arPage({ model: arSel, marker: 'hiro', buttons: AR_BTNS.map(b => b[0]), standalone: false });
+  document.body.appendChild(arFrame);
+}
+function arStop() {
+  if (!arFrame) return;
+  try { const v = arFrame.contentDocument.querySelector('video'); v && v.srcObject && v.srcObject.getTracks().forEach(t => t.stop()); } catch (e) { }
+  arFrame.remove(); arFrame = null;
+}
+function arShot() {
+  if (!arFrame) return;
+  try {
+    const d = arFrame.contentDocument, v = d.querySelector('video'), cv = d.querySelector('canvas'); if (!v || !cv) return alert('Камера ещё не готова');
+    const W = arFrame.contentWindow, c = document.createElement('canvas'); c.width = W.innerWidth; c.height = W.innerHeight; const g = c.getContext('2d'), vr = v.getBoundingClientRect(), cr = cv.getBoundingClientRect();
+    g.drawImage(v, vr.left, vr.top, vr.width, vr.height); g.drawImage(cv, cr.left, cr.top, cr.width, cr.height);
+    const a = document.createElement('a'); a.href = c.toDataURL('image/png'); a.download = 'ar-screenshot.png'; a.click();
+  } catch (e) { alert('Не удалось сделать скриншот: ' + e.message); }
+}
+
+/* ---------- Журнал тестирования ---------- */
+function arLogAdd() {
+  const m = AR_MODELS.find(x => x.id === arSel);
+  S.alog.unshift({ ts: Date.now(), model: m.name, status: $('rst').value, note: $('rtx').value.trim(), ua: navigator.userAgent }); saveLog(); $('rtx').value = ''; arLogUI(); toast('Запись добавлена в журнал');
+}
+function arLogUI() {
+  $('rlist').innerHTML = S.alog.length ? S.alog.map(r => `<div class="logrow"><span class="pill ${r.status === 'Работает' ? 'ok' : 'bad'}">${r.status === 'Работает' ? 'Работает' : 'Проблемы'}</span><div><b>${esc(r.model)}</b> · <small>${new Date(r.ts).toLocaleString('ru-RU')}</small><br>${esc(r.note || '—')}</div></div>`).join('') : '<p class="muted">Записей пока нет.</p>';
+}
+function arReport() {
+  const t = `Отчёт тестирования WebAR\nСайт: ${location.href.split('#')[0]}\nДата отчёта: ${new Date().toLocaleString('ru-RU')}\n\n` + (S.alog.length ? S.alog.map((r, i) => `${i + 1}. ${new Date(r.ts).toLocaleString('ru-RU')} — ${r.model}\n   Статус: ${r.status}\n   Комментарий: ${r.note || '—'}\n   Устройство: ${r.ua}`).join('\n\n') : 'Записей нет.');
+  dl('ar-report.txt', t);
+}
+
+/* =========================================================
+   ЗАПУСК
+   ========================================================= */
+applyStatic(); renderNav();
+go(location.hash.slice(1) || 'dash', true);
+
+</script>
+</body>
+</html>

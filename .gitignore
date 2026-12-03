@@ -1,0 +1,19 @@
+# Локальные настройки редактора и Claude Code
+.claude/
+.vscode/
+.idea/
+
+# Системные файлы
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Зависимости и временные файлы
+node_modules/
+*.log
+*.tmp
+
+# Секреты — никогда не в репозиторий
+.env
+.env.*
+*.pem

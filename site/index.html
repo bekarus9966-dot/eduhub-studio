@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2f4b9a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="description" content="EduHub Studio — платформа педагога: каталог ЦОР, классы, тесты, инфографика, EduVideo и WebAR.">
+<title>EduHub Studio</title>
+<!-- Шрифты и QR-библиотека подключаются строго по HTTPS (без Mixed Content) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<!-- Облачная база данных и аккаунты (Supabase). Если библиотека не загрузилась, сайт работает в локальном режиме. -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/config.js"></script>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<a class="skip" href="#main">Перейти к содержимому</a>
+<div class="app">
+
+<!-- ===== Боковая навигация (десктоп) ===== -->
+<aside class="rail" id="rail"></aside>
+
+<div class="col">
+  <header class="top">
+    <h2 id="vtitle">EduHub Studio</h2>
+    <button class="qsearch" id="qsBtn" aria-label="Поиск"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span data-i18n="qs"></span><span class="kbd">Ctrl K</span></button>
+    <select id="lang" style="width:auto" aria-label="Язык интерфейса"><option value="ru">RU</option><option value="kk">KK</option><option value="en">EN</option></select>
+    <button class="btn hide" id="roleBtn" title="Режим просмотра"></button>
+    <button class="btn ic" id="themeBtn" aria-label="Тема">🌓</button>
+    <button class="btn ic" id="shareBtn" aria-label="Поделиться" title="Поделиться">🔗</button>
+    <div id="accSlot"></div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <!-- ================= ПРОФИЛЬ ================= -->
+    <section class="view" id="s-me"></section>
+
+    <!-- ================= ДАШБОРД ================= -->
+    <section class="view" id="s-dash"></section>
+
+    <!-- ================= КАТАЛОГ ЦОР ================= -->
+    <section class="view" id="s-cat" style="--mod:var(--m-cat)">
+      <div class="page-head">
+        <div><div class="eyebrow" data-i18n="nav_cat"></div><h1 data-i18n="title"></h1><p id="catCount"></p></div>
+        <div class="row tight">
+          <button class="btn p hide" id="addBtn" data-i18n="add"></button>
+          <button class="btn hide" id="tbBtn">📝 Конструктор тестов</button>
+          <button class="btn hide" id="filterToggle" data-i18n="filters"></button>
+          <select id="sort" style="width:auto"></select>
+        </div>
+      </div>
+      <input id="catSearch" type="search" data-i18n-ph="search" aria-label="Поиск по каталогу" style="margin-bottom:16px">
+      <div class="cat-layout">
+        <aside class="filters card" id="filters"></aside>
+        <div class="cat-grid" id="catGrid"></div>
+      </div>
+    </section>
+
+    <!-- ================= КЛАССЫ (личный каталог ЦОР) ================= -->
+    <section class="view" id="s-cls" style="--mod:var(--m-cls)"></section>
+
+    <!-- ================= ИНФОГРАФИКА ================= -->
+    <section class="view" id="s-inf" style="--mod:var(--m-inf)"></section>
+
+    <!-- ================= EDUVIDEO BUILDER (содержимое рисует модуль 5) ================= -->
+    <section class="view" id="s-vid" style="--mod:var(--m-vid)"></section>
+
+    <!-- ================= WEBAR ================= -->
+    <section class="view" id="s-ar" style="--mod:var(--m-ar)">
+      <div class="page-head"><div><div class="eyebrow">Модуль 4</div><h1>WebAR-лаборатория</h1><p>Выберите 3D-модель, запустите камеру и наведите её на маркер Hiro.</p></div></div>
+
+      <div class="card"><h3>1. Библиотека учебных 3D-моделей</h3><div class="grid s" id="armodels"></div></div>
+
+      <div class="card"><h3>2. Тестовый стенд</h3>
+        <p id="arsel" style="margin-bottom:10px"></p>
+        <div class="row tight" style="margin-bottom:12px"><button class="btn p" id="arStart">▶ Запустить AR-камеру</button><button class="btn" id="arToCat">В каталог ЦОР</button></div>
+        <div id="proto" class="notice" style="margin-bottom:10px"></div>
+        <div id="arerr" class="notice warn hide" style="margin-bottom:10px"></div>
+        <div class="marker"><img id="hiro" alt="Маркер Hiro" src="https://cdn.jsdelivr.net/gh/AR-js-org/AR.js@3.4.5/data/images/hiro.png">
+          <div><b>Эталонный маркер Hiro</b><p class="muted" style="max-width:46ch">Откройте сайт на телефоне, а этот маркер — на экране компьютера (или распечатайте). Держите телефон на расстоянии 20–40 см, при хорошем свете, без бликов.</p></div></div>
+      </div>
+
+      <div class="card"><h3>3. Журнал тестирования</h3>
+        <div class="row"><div class="field"><label class="f">Статус проверки</label><select id="rst"><option>Работает</option><option>Возникли проблемы и как решены</option></select></div></div>
+        <div class="field"><label class="f">Что наблюдали / какие проблемы и как решены</label><textarea id="rtx" placeholder="Например: модель появилась за 1 с, при бликах маркер терялся — уменьшила яркость экрана"></textarea></div>
+        <div class="row tight"><button class="btn p" id="rAdd">+ Записать в журнал</button><button class="btn" id="rDl">⬇ Скачать отчёт</button><button class="btn bad" id="rClr">Очистить</button></div>
+        <div id="rlist" style="margin-top:12px"></div>
+      </div>
+
+      <div class="card"><h3>4. Генератор HTML/WebAR-шаблона и учебной карточки</h3>
+        <p class="muted">Соберите свою сцену: модель, подсказка и кнопки управления. На выходе — автономный <span class="kbd">.html</span> с русскими комментариями и печатная карточка с маркером и заданием.</p>
+        <div class="row"><div class="field"><label class="f">Модель</label><select id="gmodel"></select></div>
+          <div class="field" id="gprimw"><label class="f">3D-примитив</label><select id="gprim"><option>sphere</option><option>box</option><option>cone</option><option>cylinder</option><option>torus</option><option>dodecahedron</option></select></div>
+          <div class="field"><label class="f">Цвет</label><input type="color" id="gcol" value="#e8793a"></div></div>
+        <div class="field"><label class="f">Заголовок подсказки</label><input id="gtitle" value="Из чего состоит атом?"></div>
+        <div class="field"><label class="f">Текст учебной подсказки</label><textarea id="ghint" rows="2">В центре — ядро из протонов и нейтронов, вокруг движутся электроны.</textarea></div>
+        <div class="field"><label class="f">Вопрос / задание для обучающегося</label><input id="gq" value="Почему электроны не «падают» на ядро?"></div>
+        <div class="field"><label class="f">Кнопки управления в сцене</label><div class="chips" id="gbtn"></div></div>
+        <div class="row tight"><button class="btn p" id="gDl">⬇ Скачать .html</button><button class="btn" id="gPrint">🖨 Распечатать карточку</button></div>
+      </div>
+    </section>
+  </main>
+</div>
+</div>
+
+<nav class="tabbar" id="tabbar"></nav>
+<div class="modal" id="modal"></div>
+<div class="toast" id="toast" role="status"></div>
+<script src="js/content.js"></script>
+<!-- Модули платформы: порядок важен (каждый следующий использует предыдущие) -->
+<script src="js/00-seed.js"></script>
+<script src="js/01-core.js"></script>
+<script src="js/02-catalog.js"></script>
+<script src="js/03-catalog-save.js"></script>
+<script src="js/04-infographics.js"></script>
+<script src="js/05-eduvideo.js"></script>
+<script src="js/06-webar.js"></script>
+<script src="js/07-webar-scene.js"></script>
+<script src="js/08-webar-ui.js"></script>
+<script src="js/09-accounts.js"></script>
+<script src="js/10-cloud.js"></script>
+<script src="js/11-classes.js"></script>
+<script src="js/12-community.js"></script>
+<script src="js/13-test-builder.js"></script>
+<script src="js/14-interactive-video.js"></script>
+<script src="js/15-eduvideo-extras.js"></script>
+<script src="js/16-scorm.js"></script>
+<script src="js/17-realtime.js"></script>
+<script src="js/18-pwa.js"></script>
+<script src="js/19-command-palette.js"></script>
+<script src="js/20-boot.js"></script>
+</body>
+</html>
