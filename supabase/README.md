@@ -146,3 +146,11 @@ window.EDUHUB_CONFIG = Object.assign({
 - Файлы, загруженные в ресурсы (до 1,5 МБ), хранятся внутри записи каталога. При большом объёме лучше перенести их в Supabase Storage.
 - Без `platform-v5.sql` обновления в реальном времени не работают: чужие изменения видны после перезагрузки страницы.
 - Интеграция LTI с LMS требует отдельного сервера и не поддерживается. Для Moodle используйте экспорт **SCORM 1.2** — кнопка «📦 SCORM для LMS» в карточке ресурса.
+
+## ИИ платформы (функция `gemini`)
+
+1. **Edge Functions → Deploy a new function → Via Editor**: имя `gemini`, код — из `functions/gemini/index.ts`.
+2. **Edge Functions → Secrets**: добавьте `GEMINI_API_KEY` — ключ Gemini платформы. Необязательно: `GEMINI_MODEL`, `GEMINI_DAILY_LIMIT`, `GEMINI_STUDENT_LIMIT`.
+3. Лимиты считаются в таблице `ai_usage` (создаётся скриптом `platform-v5.sql`). Без неё функция работает без лимита.
+
+Ключ платформы никогда не пишите в файлы сайта: сайт и репозиторий публичные.
