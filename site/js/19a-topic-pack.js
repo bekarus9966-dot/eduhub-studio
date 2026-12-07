@@ -7,7 +7,8 @@
      inf   — инфографика (блоки под шаблон студии);
      video — сценарий и раскадровка видео (каркас выбранного вида);
      test  — мини-тест (вопросы, варианты, пояснения, критерии проверки);
-     ar    — идея WebAR-объекта (модель, подсказка, учебное задание с маркером).
+     ar    — идея WebAR-объекта (модель, подсказка, учебное задание с маркером);
+     game  — игра по теме выбранного вида геймификации (движок и конструктор — 19d/19e).
    Каждая часть генерируется отдельным запросом к Gemini (gemJSON из модуля 3a):
    если ИИ недоступен или ответ некорректен — только эта часть собирается по шаблону.
    Результат редактируется прямо в карточках и хранится в localStorage (ключ eh_pack).
@@ -20,7 +21,8 @@ const PK_FMTS = [
   ['inf', '📊', 'Инфографика', 'Структурированные блоки под шаблоны студии'],
   ['video', '🎬', 'Сценарий и раскадровка видео', 'Каркас выбранного вида видео'],
   ['test', '✅', 'Мини-тест / контрольные задания', 'Вопросы, варианты, критерии проверки'],
-  ['ar', '🕶', 'Идея WebAR-объекта', '3D-модель, подсказка, задание с маркером']
+  ['ar', '🕶', 'Идея WebAR-объекта', '3D-модель, подсказка, задание с маркером'],
+  ['game', '🎮', 'Игра по теме (геймификация)', 'Уровни, квест, квест-комната, битва или ситуации выбора']
 ];
 const PK_LVL = {   // уровень → [название, кто учится, глаголы результата, длительность занятия, аудитория EduVideo]
   school: ['Школьники', 'обучающиеся', ['объяснить своими словами', 'привести собственный пример', 'решить типовую задачу'], 45, 'school2'],
@@ -32,9 +34,10 @@ const PK_LVL = {   // уровень → [название, кто учится,
 const PK_INF = { timeline: 'Таймлайн', compare: 'Сравнение «До / После»', process: 'Алгоритм / блок-схема', mindmap: 'Структура понятия', stats: 'Статистика урока' };
 
 /* ---------- Состояние (сохраняется между сеансами) ---------- */
-const pkDef = () => ({ disc: 'ict', discOther: '', topic: '', lvl: 'bach', fmts: PK_FMTS.map(f => f[0]), vtype: 'lecture', infType: 'auto', res: null });
+const pkDef = () => ({ disc: 'ict', discOther: '', topic: '', lvl: 'bach', fmts: PK_FMTS.map(f => f[0]), vtype: 'lecture', infType: 'auto', gkind: 'levels', res: null });
 let PK = Object.assign(pkDef(), store.get('eh_pack', null) || {});
 if (!PK.v2) { PK.v2 = 1; if (!PK.fmts.includes('slides')) PK.fmts.splice(1, 0, 'slides'); }   // новый формат включён по умолчанию
+if (!PK.v3) { PK.v3 = 1; if (!PK.fmts.includes('game')) PK.fmts.push('game'); PK.gkind = PK.gkind || 'levels'; }
 const pkSave = () => store.set('eh_pack', PK);
 const pkDiscName = () => PK.disc === 'other' ? (PK.discOther.trim() || 'Свой предмет') : loc(TAX.disc[PK.disc]) || '';
 const pkTopic = () => (PK.res && PK.res.meta.topic) || PK.topic.trim() || 'тема занятия';
@@ -128,7 +131,9 @@ const PK_TPL = {
       hint: pick ? m.desc : `Объёмная модель к теме «${T}»: рассмотрите её со всех сторон и назовите главные элементы.`,
       q: pick ? m.q : `Какие элементы модели связаны с темой «${T}» и как?`,
       task: 'Наведите камеру на маркер Hiro, рассмотрите модель с трёх сторон, ответьте на вопрос и зарисуйте модель с подписями.' };
-  }
+  },
+  /* Игра: каркас выбранного вида геймификации из конструктора (19e-gamify.js) */
+  game: (T, L, k) => ({ kind: k, title: T + ': ' + GM_KINDS[k].short.toLowerCase(), content: gmSkeleton(k, T) })
 };
 
 /* =========================================================
@@ -204,7 +209,11 @@ const PK_GEN = {
     o => { const m = AR_MODELS.find(x => x.id === gStr(o.model)); if (!m || !gStr(o.hint)) return null;
       return { model: m.id, prim: ['sphere', 'box', 'cone', 'cylinder', 'torus', 'dodecahedron'].includes(o.prim) ? o.prim : 'dodecahedron', color: /^#[0-9a-f]{6}$/i.test(o.color || '') ? o.color : '#2f6fdc',
         title: gStr(o.title, 80) || T, hint: gStr(o.hint, 400), q: gStr(o.q, 300) || m.q, task: gStr(o.task, 400) || PK_TPL.ar(T).task }; },
-    () => PK_TPL.ar(T))
+    () => PK_TPL.ar(T)),
+  game: (T, L, k) => gemJSON(`${pkCtx(T, L)}
+${gmTaskPrompt(k)}`,
+    o => { const c = GM_VALID[k](o); return c ? { kind: k, title: gStr(o.title, 100) || PK_TPL.game(T, L, k).title, content: c } : null; },
+    () => PK_TPL.game(T, L, k))
 };
 
 /* =========================================================
@@ -280,6 +289,7 @@ function pkMd0(part) {
   if (part === 'video') return head + `Вид видео: ${evbType(d.type).name}\n\n**Цель:** ${d.goal}\n\n## Раскадровка\n\n| № | Блок | Голос / текст | Что на экране | Действие обучающегося | Визуальный материал |\n|---|---|---|---|---|---|\n` +
     d.blocks.map((b, i) => `| ${i + 1} | ${b.t} | ${b.txt} | ${b.scr} | ${b.act} | ${b.vis} |`.replace(/\n/g, ' ')).join('\n') + '\n';
   if (part === 'slides') return head + d.slides.map((x, i) => `## Слайд ${i + 1}. ${x.ic ? x.ic + ' ' : ''}${x.h}\n\n${x.md}\n${x.notes ? `\n> _Заметки докладчика:_ ${x.notes}\n` : ''}`).join('\n');
+  if (part === 'game') return head + `**Вид геймификации:** ${GM_KINDS[d.kind].ic} ${GM_KINDS[d.kind].name}\n\n**Игра:** ${d.title}\n\n${gmContentMd(d.kind, d.content)}`;
   if (part === 'test') return head + d.questions.map((q, i) => `### ${i + 1}. ${q.q}\n\n${q.a.map((a, j) => `- [${j === q.c ? 'x' : ' '}] ${a}`).join('\n')}\n\n_Пояснение:_ ${q.e || '—'}\n`).join('\n') + `\n## Критерии проверки\n\n${d.criteria.map(c => '- ' + c).join('\n')}\n`;
   const m = AR_MODELS.find(x => x.id === d.model) || AR_MODELS[0];
   return head + `**3D-модель:** ${m.em} ${m.name}${d.model === 'custom' ? ` (${d.prim}, цвет ${d.color})` : ''}\n**Маркер:** Hiro\n\n## ${d.title}\n\n${d.hint}\n\n**Вопрос:** ${d.q}\n\n**Учебное задание:** ${d.task}\n`;
@@ -287,6 +297,7 @@ function pkMd0(part) {
 const pkTxt = md => md.replace(/^#+\s*/gm, '').replace(/\*\*/g, '').replace(/(^|\s)_([^_\n]+)_/g, '$1$2').replace(/^\|[-| ]+\|$/gm, '').replace(/^\| ?|\s?\|$/gm, '').replace(/ \| /g, ' — ');
 function pkDownload(part, ext) {
   const name = `${part}-${pkTopic().replace(/[<>:"/\\|?*]/g, ' ').slice(0, 40).trim()}.${ext}`, md = pkMd(part);
+  if (ext === 'html') return dl(name, gmHTML(pkGame()), 'text/html;charset=utf-8');
   if (ext === 'json') dl(name, JSON.stringify({ app: 'eduhub-pack', part, topic: pkTopic(), disc: pkDiscName(), lvl: pkLv()[0], source: PK.res.parts[part].src, sources: PK.res.parts[part].refs || [], data: PK.res.parts[part].d }, null, 1), 'application/json');
   else dl(name, ext === 'md' ? md : pkTxt(md), ext === 'md' ? 'text/markdown;charset=utf-8' : 'text/plain;charset=utf-8');
 }
@@ -307,6 +318,15 @@ function pkVideoProject(d) {   // проект EduVideo Builder из сцена�
 function pkSend(part) {
   const d = PK.res.parts[part].d;
   if (part === 'slides') return openViewer(Object.assign(pkResource('slides'), { id: 'pk-preview' }));
+  if (part === 'game') {
+    const apply = () => { const k = d.kind; GMS.kind = k; GMS.topic = pkTopic(); GMS.grade = pkLv()[0]; GMS.title = d.title;
+      if (TAX.disc[PK.res.meta.disc]) GMS.subj = PK.res.meta.disc; else { GMS.subj = 'other'; GMS.subjOther = PK.res.meta.discName || ''; }
+      GMS.content[k] = clone(d.content); GMS.src[k] = PK.res.parts.game.src; GMS.note[k] = ''; gmSave(); closeModal(); go('game'); toast('Игра загружена в конструктор «🎮 Геймификация» — заполните методическую карту'); };
+    if (!GMS.content[d.kind]) return apply();
+    openModal(`${dlgHead('Загрузить в конструктор игр')}<div class="dlg-body"><p>В конструкторе уже есть игра вида «${esc(GM_KINDS[d.kind].short)}» по теме «${esc(GMS.topic || 'без темы')}». Её содержание будет заменено игрой из пакета.</p>
+      <div class="row tight" style="justify-content:flex-end"><button class="btn" data-close>Отмена</button><button class="btn p" id="pkGmOk">Заменить</button></div></div>`);
+    $('pkGmOk').onclick = apply; return;
+  }
   if (part === 'inf') { go('inf'); infOpen(pkInfWork(d)); toast('Блоки загружены в шаблон «' + PK_INF[d.type] + '» — сохраните работу'); return; }
   if (part === 'video') {
     if (!canVid()) return toast('EduVideo Builder доступен преподавателям — войдите с ролью «Преподаватель»');
@@ -342,9 +362,13 @@ function pkResource(part) {
   if (part === 'video') return Object.assign(base, { fmt: 'video', t: { ru: 'Сценарий видео: ' + T }, d: { ru: evbType(d.type).name + ': каркас и раскадровка.' }, g: { ru: d.goal }, body: pkMd('video'), project: pkVideoProject(d), link: { mod: 'vid' } });
   if (part === 'test') return Object.assign(base, { fmt: 'test', t: { ru: 'Мини-тест: ' + T }, d: { ru: `Тест: ${d.questions.length} вопросов с пояснениями.` }, g: { ru: 'Проверить понимание темы «' + T + '»' },
     i: { ru: 'Ответьте на все вопросы и нажмите «Проверить». ' + d.criteria.join(' ') }, quiz: clone(d.questions), quizCfg: { shuffle: false, shuffleOpts: true, time: 0, pass: 70 } });
+  if (part === 'game') { const G2 = pkGame(), K = GM_KINDS[d.kind]; tags.push('геймификация', K.short.toLowerCase());
+    return Object.assign(base, { fmt: 'game', t: { ru: d.title }, d: { ru: `${K.ic} ${K.short} по теме «${T}».` }, g: { ru: 'Закрепить тему «' + T + '» в игровой форме' },
+      i: { ru: 'Играйте прямо здесь или скачайте HTML-модуль (⬇) и отправьте ученикам — он работает в любом браузере без интернета.' }, game: G2, body: pkMd('game') }); }
   return Object.assign(base, { fmt: 'ar', t: { ru: 'WebAR: ' + d.title }, d: { ru: d.hint }, g: { ru: d.q }, body: pkMd('ar'), link: { mod: 'ar', model: d.model } });
 }
 /* Пакет в каталоге: у всех ресурсов одного комплекта общий pack.id — в каталоге их можно выбрать одним фильтром */
+const pkGame = () => { const d = PK.res.parts.game.d; return gmBuild(d.kind, d.content, { id: 'gpk' + pkPackId() + d.kind, title: d.title, subject: pkDiscName(), topic: pkTopic(), grade: pkLv()[0], outcome: '' }); };
 const pkPackId = () => PK.res.meta.id || (PK.res.meta.id = 'pk' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5));
 function pkToCatalog(parts) {
   if (!ME) return authOpen('login', tr('a_need_cat'));
@@ -381,6 +405,7 @@ function pkFormHTML() {
     <div class="row">
       <div class="field ${PK.fmts.includes('video') ? '' : 'hide'}" id="pk-vtw"><label class="f" for="pk-vt">Вид видео</label><select id="pk-vt">${EVB_TYPES.map(t => `<option value="${t.key}" ${PK.vtype === t.key ? 'selected' : ''}>${t.icon} ${esc(t.name)}</option>`).join('')}</select></div>
       <div class="field ${PK.fmts.includes('inf') ? '' : 'hide'}" id="pk-itw"><label class="f" for="pk-it">Шаблон инфографики</label><select id="pk-it"><option value="auto">Авто — по смыслу темы</option>${Object.entries(PK_INF).map(([k, n]) => `<option value="${k}" ${PK.infType === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+      <div class="field ${PK.fmts.includes('game') ? '' : 'hide'}" id="pk-gkw"><label class="f" for="pk-gk">Вид игры</label><select id="pk-gk">${Object.entries(GM_KINDS).map(([k, x]) => `<option value="${k}" ${PK.gkind === k ? 'selected' : ''}>${x.ic} ${esc(x.short)}</option>`).join('')}</select></div>
     </div>
     <div class="row tight" style="align-items:center"><button class="btn p lg" id="pk-go">⚡ Сгенерировать комплект</button>
       <span class="muted" id="pk-mode">${gemModeLabel()}${gemReady() ? '' : ' — <button class="linkbtn" id="pk-key">' + (CLOUD && !ME ? 'войдите или подключите свой ключ' : 'подключить Gemini') + '</button>'}</span></div>
@@ -418,14 +443,18 @@ function pkPartHTML(part) {
       <textarea data-pf="slides" data-path="slides.${i}.md" rows="${Math.min(9, Math.max(3, x.md.split('\n').length + 1))}" aria-label="Содержимое слайда ${i + 1}" style="margin-top:6px">${esc(x.md)}</textarea>
       <input data-pf="slides" data-path="slides.${i}.notes" value="${esc(x.notes || '')}" placeholder="Заметки докладчика" aria-label="Заметки к слайду ${i + 1}" style="margin-top:6px"></details>`).join('')
     + `<button class="btn sm" data-pks-add style="margin:8px 0 4px">＋ Слайд</button>`;
-  const send = { slides: '▶ Просмотр', inf: '📊 В «Инфографику»', video: '🎬 В EduVideo Builder', test: '📝 В конструктор тестов', ar: '🕶 В генератор WebAR' }[part];
-  return `<article class="card pk-card" id="pk-c-${part}" style="--mod:var(${{ card: '--m-cat', slides: '--m-pack', inf: '--m-inf', video: '--m-vid', test: '--m-cls', ar: '--m-ar' }[part]})">
+  if (part === 'game') { const K = GM_KINDS[d.kind];
+    fields = `<p class="muted" style="margin:0 0 8px">${K.ic} <b>${esc(K.short)}</b> · «${esc(d.title)}» · заданий: ${pkGameCount(d)}. Редактирование заданий, оформление и методическая карта — в конструкторе «🎮 Геймификация».</p>
+      <div class="row tight" style="margin-bottom:8px"><button class="btn p sm" data-pkplay>▶ Играть</button></div>
+      <details class="pk-slide"><summary><b>Содержание игры и ключи ответов</b></summary><div class="md pk-gmd">${md(gmContentMd(d.kind, d.content))}</div></details>`; }
+  const send = { game: '🎮 В конструктор', slides: '▶ Просмотр', inf: '📊 В «Инфографику»', video: '🎬 В EduVideo Builder', test: '📝 В конструктор тестов', ar: '🕶 В генератор WebAR' }[part];
+  return `<article class="card pk-card" id="pk-c-${part}" style="--mod:var(${{ card: '--m-cat', game: '--m-game', slides: '--m-pack', inf: '--m-inf', video: '--m-vid', test: '--m-cls', ar: '--m-ar' }[part]})">
     <header class="pk-ch"><h3>${F[1]} ${F[2]}</h3>${gemBadge(P.src)}${P.saved ? '<span class="tag">✓ в каталоге</span>' : ''}</header>
     ${P.src !== 'ai' && P.note ? `<p class="hint pk-note">${esc(P.note)}</p>` : ''}
     <div class="pk-fields">${fields}</div>
     ${P.srcMode && P.srcMode !== 'none' && P.src === 'ai' ? (P.refs && P.refs.length ? srcRefsHTML(P.refs, { title: 'этой части' }) + (P.cai ? `<p class="hint">✨ Дополнений ИИ без источника, помеченных [ИИ]: ${P.cai}.</p>` : '') : `<p class="hint pk-note">⚠ ИИ не поставил ни одной ссылки на источники — сверьте содержание с фрагментами${part === 'inf' || part === 'ar' ? ' (для коротких подписей это допустимо)' : ''}.</p>`) + (P.cbad ? `<p class="hint">Удалено ссылок на несуществующие фрагменты: ${P.cbad}.</p>` : '') : ''}
     <footer class="pk-acts">
-      <span class="pk-dl">⬇ <button class="btn sm" data-pkdl="${part}" data-ext="md">.md</button><button class="btn sm" data-pkdl="${part}" data-ext="txt">.txt</button><button class="btn sm" data-pkdl="${part}" data-ext="json">.json</button></span>
+      <span class="pk-dl">⬇ <button class="btn sm" data-pkdl="${part}" data-ext="md">.md</button><button class="btn sm" data-pkdl="${part}" data-ext="txt">.txt</button><button class="btn sm" data-pkdl="${part}" data-ext="json">.json</button>${part === 'game' ? `<button class="btn sm" data-pkdl="game" data-ext="html" title="Игра одним HTML-файлом — работает без интернета">.html</button>` : ''}</span>
       ${send ? `<button class="btn sm" data-pksend="${part}">${send}</button>` : ''}
       <button class="btn sm" data-pkregen="${part}" title="Сгенерировать эту часть заново">↻ Заново</button>
       <button class="btn sm p" data-pkcat="${part}">📚 В каталог</button></footer></article>`;
@@ -442,9 +471,14 @@ function pkResultHTML() {
 function pkRender() {
   const v = $('s-pack'); if (!v) return; const y = window.scrollY;
   v.innerHTML = `<div class="page-head"><div><div class="eyebrow">Генератор · ИИ + методические шаблоны</div><h1>⚡ Пакет ресурсов по теме</h1>
-    <p>За один проход — комплект к занятию: конспект ЦОР, презентация, инфографика, сценарий видео, мини-тест и идея WebAR. В центре — образовательная цель и действие обучающегося.</p></div></div>
+    <p>За один проход — комплект к занятию: конспект ЦОР, презентация, инфографика, сценарий видео, мини-тест, идея WebAR и игра по теме. В центре — образовательная цель и действие обучающегося.</p></div></div>
     ${pkFormHTML()}<div id="pk-res">${pkResultHTML()}</div>`;
   window.scrollTo(0, y);
+}
+function pkGameCount(d) { const c = d.content; return d.kind === 'levels' ? c.levels.reduce((n, l) => n + l.tasks.length, 0) : d.kind === 'quest' ? c.chapters.length : d.kind === 'escape' ? c.locks.length : d.kind === 'battle' ? c.categories.reduce((n, x) => n + x.qs.length, 0) : c.situations.length; }
+function pkPlay() {
+  const G2 = pkGame();
+  openModal(`${dlgHead('🎮 ' + esc(G2.title))}<div class="dlg-body"><div class="gc-frame-wrap"><iframe class="gc-frame" title="${esc(G2.title)}" sandbox="allow-scripts" allow="fullscreen" srcdoc="${esc(gmHTML(G2))}"></iframe></div></div>`, true);
 }
 function packShow() { pkRender(); srcMount(); }
 
@@ -454,6 +488,7 @@ async function pkGenerate(only) {
   if (!T) { $('pk-topic').focus(); return toast('Укажите тему занятия'); }
   const fm = only ? [only] : PK.fmts.slice(); if (!fm.length) return toast('Выберите хотя бы один формат');
   const L = PK_LVL[only ? PK.res.meta.lvl : PK.lvl], vt = only ? (PK.res.parts.video || {}).d && PK.res.parts.video.d.type || PK.vtype : PK.vtype;
+  const gk = only && PK.res.parts.game ? PK.res.parts.game.d.kind : (GM_KINDS[PK.gkind] ? PK.gkind : 'levels');
   const infT = only && PK.res.parts.inf ? PK.res.parts.inf.d.type : (PK.infType === 'auto' ? pkInfAuto(T) : PK.infType);
   const prog = $('pk-prog'), btn = $('pk-go'); btn.disabled = true; prog.classList.remove('hide');
   const state = {}; const show = () => { prog.innerHTML = `<div class="pk-progress">${fm.map(p => { const F = PK_FMTS.find(f => f[0] === p), s = state[p];
@@ -469,7 +504,8 @@ async function pkGenerate(only) {
     else srcNote = '📚 В источниках не найдено материала по теме — Gemini писал по своим знаниям.'; }
   if (!only) Object.assign(PK.res.meta, { srcMode: sm || 'none', srcN: PK_SRCRUN ? PK_SRCRUN.ctx.length : 0 });
   const run = PK_SRCRUN;
-  const jobs = fm.map(p => (forceTpl ? Promise.resolve({ source: 'template', note: srcNote, data: PK_TPL[p](T, L, p === 'video' ? vt : infT) }) : PK_GEN[p](T, L, p === 'video' ? vt : infT)).then(r => {
+  const arg = p => p === 'video' ? vt : p === 'game' ? gk : infT;
+  const jobs = fm.map(p => (forceTpl ? Promise.resolve({ source: 'template', note: srcNote, data: PK_TPL[p](T, L, arg(p)) }) : PK_GEN[p](T, L, arg(p))).then(r => {
     state[p] = r.source; show();
     const P = PK.res.parts[p] = { src: r.source, note: r.note, d: r.data, srcMode: sm || 'none' };
     if (run && r.source === 'ai') { const c = srcCheck(P.d, run.ctx); P.refs = c.refs; P.cbad = c.bad; P.cai = c.ai; }
@@ -495,6 +531,7 @@ async function pkGenerate(only) {
     if (q('#pk-key')) return gemOpen();
     if ((b = q('[data-pkdl]'))) return pkDownload(b.dataset.pkdl, b.dataset.ext);
     if ((b = q('[data-pksend]'))) return pkSend(b.dataset.pksend);
+    if (q('[data-pkplay]')) return pkPlay();
     if ((b = q('[data-pkcat]'))) { const p = b.dataset.pkcat; if (!ME) return authOpen('login', tr('a_need_cat')); return pkToCatalog([p]); }
     if ((b = q('[data-pkregen]'))) { if (!$('pk-topic').value.trim()) $('pk-topic').value = PK.res.meta.topic; return gemBusy(b, () => pkGenerate(b.dataset.pkregen)); }
     if (q('#pk-all')) return pkToCatalog(PK_FMTS.map(f => f[0]).filter(p => PK.res.parts[p]));
@@ -509,11 +546,12 @@ async function pkGenerate(only) {
   root.addEventListener('change', e => {
     const t = e.target;
     if (t.dataset.fmt) { PK.fmts = [...root.querySelectorAll('[data-fmt]:checked')].map(x => x.dataset.fmt); t.closest('.pk-fmt').classList.toggle('on', t.checked);
-      $('pk-vtw').classList.toggle('hide', !PK.fmts.includes('video')); $('pk-itw').classList.toggle('hide', !PK.fmts.includes('inf')); return pkSave(); }
+      $('pk-vtw').classList.toggle('hide', !PK.fmts.includes('video')); $('pk-itw').classList.toggle('hide', !PK.fmts.includes('inf')); $('pk-gkw').classList.toggle('hide', !PK.fmts.includes('game')); return pkSave(); }
     if (t.id === 'pk-disc') { PK.disc = t.value; $('pk-discO').classList.toggle('hide', t.value !== 'other'); return pkSave(); }
     if (t.id === 'pk-lvl') { PK.lvl = t.value; return pkSave(); }
     if (t.id === 'pk-vt') { PK.vtype = t.value; return pkSave(); }
     if (t.id === 'pk-it') { PK.infType = t.value; return pkSave(); }
+    if (t.id === 'pk-gk') { PK.gkind = t.value; return pkSave(); }
     if (t.dataset.pk && t.closest('#pk-c-inf')) { const d = PK.res.parts.inf.d; d.data = pkInfConvert(d.type, t.value, d.data); d.type = t.value; pkSave(); return pkRender(); }
     if (t.dataset.pk && t.closest('#pk-c-ar')) { PK.res.parts.ar.d[t.dataset.pk] = t.value; pkSave(); if (t.dataset.pk === 'model') pkRender(); }
   });
