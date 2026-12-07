@@ -2,7 +2,7 @@
    • Файлы сайта — сначала из сети (всегда свежие), без интернета — из кэша (версия 702566cb04 меняется при каждой сборке).
    • Библиотеки и шрифты с CDN — кэшируются после первой загрузки.
    • Запросы к Supabase, YouTube и другим сервисам не кэшируются: это живые данные. */
-const VERSION = 'eduhub-3428530f5e';
+const VERSION = 'eduhub-da12c3b1fa';
 const SHELL = [
  "./index.html",
  "./css/app.css",
@@ -32,6 +32,8 @@ const SHELL = [
  "./js/19a-topic-pack.js",
  "./js/19b-ai-studios.js",
  "./js/19c-sources.js",
+ "./js/19d-game-runtime.js",
+ "./js/19e-gamify.js",
  "./lib/library.json",
  "./js/20-boot.js",
  "./manifest.webmanifest",

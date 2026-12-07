@@ -125,6 +125,7 @@ function addResource(o) {
 /* ---------- Скачивание ---------- */
 function downloadRes(r) {
   if (r.url) { const a = document.createElement('a'); a.href = r.url; a.target = '_blank'; a.rel = 'noopener'; if (r.url.startsWith('data:')) a.download = r.fileName || 'resource'; document.body.appendChild(a); a.click(); a.remove(); return; }
+  if (r.game && typeof gmHTML === 'function') return dl((loc(r.t) || 'igra').replace(/[<>:"/\\|?*]/g, ' ').replace(/\s+/g, ' ').slice(0, 60).trim() + '.html', gmHTML(r.game), 'text/html;charset=utf-8');
   const m = resMd(r); if (m) return dl((loc(r.t) || 'resource').slice(0, 60) + '.md', m, 'text/markdown;charset=utf-8');
   if (r.work) return dl('infographic.json', JSON.stringify({ app: 'infourok', v: 1, works: [r.work] }, null, 1), 'application/json');
   dl('passport-' + r.id + '.json', JSON.stringify(r, null, 1), 'application/json');
@@ -274,6 +275,7 @@ function playerHTML(r) {
   if (r.slides && r.slides.length) parts.push(slidesHTML(r));
   if (r.widget) parts.push(`<div class="widget" data-w="${esc(r.widget)}" data-rid="${esc(r.id)}"><div class="cls-load">Загрузка тренажёра…</div></div>`);
   if (r.lab) parts.push(labHTML(r));
+  if (r.game && typeof gmHTML === 'function') parts.push(`<div class="gc-frame-wrap"><iframe class="gc-frame" title="${esc(t)}" sandbox="allow-scripts" allow="fullscreen" srcdoc="${esc(gmHTML(r.game))}"></iframe></div><p class="hint" style="margin:6px 0 0">🎮 Игровой модуль. Скачайте его (⬇) одним HTML-файлом для учеников.</p>`);
   if (r.work) parts.push(`<div class="paper-wrap" style="background:var(--surface-2);padding:14px;border-radius:12px">${infPaperHTML(r.work, false)}</div>`);
   if (r.body) parts.push(sec(parts.length ? { video: `📝 ${x('Конспект к видео')}`, slides: '📝 Конспект', lab: '📝 Теория', trainer: `📝 ${x('Справка')}` }[r.fmt] || '📝 Конспект' : '', `<div class="md">${md(r.body)}</div>`));
   if (r.quiz && r.quiz.length) parts.push(sec(parts.length ? `✅ ${x('Проверьте себя')}` : '', quizHTML(r)));

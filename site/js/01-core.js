@@ -16,7 +16,7 @@ let sb = null;
 try { if (CFG.supabaseUrl && CFG.supabaseAnonKey && window.supabase) sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey); } catch (e) { console.warn('Supabase:', e); }
 const CLOUD = !!sb;                     // true — аккаунты и данные в облаке Supabase
 const PER_USER = new Set(['eh_favs', 'eh_works', 'eh_arlog', 'eh_video', 'eh_hist', 'eh_act', 'eh_admin',
-  'eh_quiz', 'eh_lab', 'eh_code', 'eh_deriv', 'eh_sql', 'eh_qbank', 'eh_notify', 'eh_pack', 'eh_gemkey']);   // eh_gemkey — свой ключ Gemini, привязанный к аккаунту   // результаты тестов, практикумов, тренажёров, банк вопросов
+  'eh_quiz', 'eh_lab', 'eh_code', 'eh_deriv', 'eh_sql', 'eh_qbank', 'eh_notify', 'eh_pack', 'eh_gemkey', 'eh_game']);   // eh_gemkey — свой ключ Gemini, привязанный к аккаунту   // результаты тестов, практикумов, тренажёров, банк вопросов
 let UID = null, ME = null;              // id и запись текущего пользователя (null — гость)
 const nsKey = k => (UID && PER_USER.has(k)) ? k + '@' + UID : k;
 const store = {
@@ -185,13 +185,14 @@ const ICON = {
   inf: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
   vid: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5v5l4.5-2.5z"/>',
   ar: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>',
-  pack: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>'
+  pack: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+  game: '<rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 10.5v4M5 12.5h4M15.5 11.5h.01M18 13.5h.01"/>'
 };
-const VIEWS = [['dash', '--brand'], ['cat', '--m-cat'], ['cls', '--m-cls'], ['pack', '--m-pack'], ['inf', '--m-inf'], ['vid', '--m-vid'], ['ar', '--m-ar'], ['me', '--brand']];
+const VIEWS = [['dash', '--brand'], ['cat', '--m-cat'], ['cls', '--m-cls'], ['pack', '--m-pack'], ['game', '--m-game'], ['inf', '--m-inf'], ['vid', '--m-vid'], ['ar', '--m-ar'], ['me', '--brand']];
 let CUR = 'dash';
 /* EduVideo Builder — инструмент преподавателя: студентам раздел не показывается */
 const canVid = () => !!(ME && ME.role === 'teacher');
-const viewHidden = id => id === 'me' || ((id === 'vid' || id === 'pack') && ME && !canVid());   // «Пакет по теме» — тоже инструмент преподавателя
+const viewHidden = id => id === 'me' || (['vid', 'pack', 'game'].includes(id) && ME && !canVid());   // «Пакет по теме» — тоже инструмент преподавателя
 function navHTML() {
   return VIEWS.filter(v => !viewHidden(v[0])).map(([id, c]) => `<button class="nav-btn ${CUR === id ? 'on' : ''}" style="--mod:var(${c})" data-go="${id}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON[id]}</svg><span>${tr('nav_' + id)}</span></button>`).join('');
 }
@@ -215,6 +216,7 @@ function go(v, noHash) {
   if (v === 'me') renderMe();
   if (v === 'cls') renderCls();
   if (v === 'pack') packShow();
+  if (v === 'game') gmShow();
   window.scrollTo(0, 0);
 }
 window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h && h !== CUR) go(h, true); });
@@ -277,7 +279,7 @@ function backupImport(file) {
 function renderDash() {
   const rec = [...S.res].sort((a, b) => (b.updated || '').localeCompare(a.updated || '')).slice(0, 5);
   const vb = (store.get('eh_video', null) || { blocks: [] }).blocks.length;
-  const mods = [['cat', '--m-cat', '📚'], ['cls', '--m-cls', '👥'], ['pack', '--m-pack', '⚡'], ['inf', '--m-inf', '📊'], ['vid', '--m-vid', '🎬'], ['ar', '--m-ar', '🕶']].filter(m => !viewHidden(m[0]));
+  const mods = [['cat', '--m-cat', '📚'], ['cls', '--m-cls', '👥'], ['pack', '--m-pack', '⚡'], ['game', '--m-game', '🎮'], ['inf', '--m-inf', '📊'], ['vid', '--m-vid', '🎬'], ['ar', '--m-ar', '🕶']].filter(m => !viewHidden(m[0]));
   const hist = (store.get('eh_hist', []) || []).map(id => S.res.find(r => r.id === id)).filter(Boolean).slice(0, 5);
   const rowR = r => `<div class="list-row" data-open="${r.id}"><span class="ico">${(TAX.fmt[r.fmt] || {}).icon || '📄'}</span><div style="min-width:0"><b>${esc(loc(r.t))}</b><br><small>${esc(((TAX.disc[r.disc] || {})[S.lang]) || '')} · ${esc(((TAX.lvl[r.lvl] || {})[S.lang]) || '')}</small></div></div>`;
   const h = new Date().getHours(), hi = tr(h < 5 ? 'gr_n' : h < 12 ? 'gr_m' : h < 18 ? 'gr_d' : 'gr_e');
