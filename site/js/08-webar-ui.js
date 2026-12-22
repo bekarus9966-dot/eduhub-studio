@@ -7,7 +7,7 @@ function arSelect(id) { if (AR_MODELS.some(m => m.id === id && !m.hidden)) arSel
 function arModelsUI() {
   $('armodels').innerHTML = AR_MODELS.filter(m => !m.hidden).map(m => `<button class="model ${arSel === m.id ? 'on' : ''}" data-m="${m.id}"><span class="em">${m.em}</span><b>${m.name}</b><small class="muted">${m.desc}</small></button>`).join('');
 }
-function arSelUI() { const m = AR_MODELS.find(x => x.id === arSel); $('arsel').innerHTML = `Выбрано: <b>${m.em} ${m.name}</b> — ${esc(m.desc)}`; }
+function arSelUI() { const m = AR_MODELS.find(x => x.id === arSel); $('arsel').innerHTML = `Выбрано: <b>${m.em} ${m.name}</b> — ${esc(m.desc)}`; $('ar3d').classList.toggle('hide', arSel !== 'assembly'); }
 function arShow() {
   const secure = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
   $('proto').className = 'notice ' + (secure ? 'ok' : 'warn');
@@ -15,7 +15,7 @@ function arShow() {
   if (!arReady) {
     arReady = true;
     $('armodels').onclick = e => { const b = e.target.closest('[data-m]'); if (b) arSelect(b.dataset.m); };
-    $('arStart').onclick = arStart;
+    $('arStart').onclick = arStart; $('ar3d').onclick = asm3dOpen;
     $('arToCat').onclick = () => { const m = AR_MODELS.find(x => x.id === arSel); catalogDialog({ title: m.name + ' (WebAR)', fmt: 'ar', disc: m.disc, lvl: 'school', goal: m.q, desc: m.desc + ' Запускается на маркере Hiro в разделе «WebAR».', tags: ['ar', 'webar', m.id], extra: { link: { mod: 'ar', model: m.id } } }); };
     $('rAdd').onclick = arLogAdd; $('rDl').onclick = arReport; $('rClr').onclick = () => { S.alog = []; saveLog(); arLogUI(); };
     /* Генератор */

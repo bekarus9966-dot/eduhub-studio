@@ -918,3 +918,7 @@ html.dark .cl{--cl-hot:#ff9a66;--cl-cool:#6e9bff}
 .asm-msg ul{margin:6px 0;padding-left:20px}.asm-msg span{color:var(--muted)}
 .asm-test{border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--surface-2)}.asm-test label{display:block;margin-top:8px}.asm-test label b{float:right}.asm-ck{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:5px}.asm-ck .ok{color:var(--ok);font-weight:600}
 .asm-tab{margin-top:14px}.asm-tab summary{cursor:pointer;font-weight:600}
+.a3 iframe{display:block;width:100%;height:min(680px,78vh);border:1px solid var(--line);border-radius:16px;background:#dfe7ef;margin-bottom:10px}
+.asm-run{grid-template-columns:minmax(0,1fr) 240px minmax(0,1fr)}.asm-v0{font:700 2.2rem/1 var(--sans);text-align:center}
+@container (max-width:860px){.asm-run{grid-template-columns:repeat(2,minmax(0,1fr))}.asm-run .cl-log{grid-column:1/-1}}@container (max-width:560px){.asm-run{grid-template-columns:minmax(0,1fr)}}
+.a3-b{flex-wrap:wrap}.a3-b .muted{flex:1 1 220px;min-width:0;white-space:normal}.asm-run .cl-sw{gap:8px}.asm-run .cl-sw span{min-width:0;font-size:.85rem}.asm-run .cl-sw button{min-width:78px;flex:none}

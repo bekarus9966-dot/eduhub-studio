@@ -179,6 +179,7 @@ function arRuntime(cfg) {
 
 /* ---- Страница для iframe / скачивания ---- */
 function arPage(cfg) {
+  if (cfg.model === 'assembly') return asm3dPage({ mode: 'ar', close: !cfg.standalone });   // сборка схемы — отдельная сцена (19h)
   const js = JSON.stringify(cfg, null, 2).replace(/</g, '\\u003c');
   return `<!DOCTYPE html>
 <html lang="ru"><head><meta charset="utf-8">

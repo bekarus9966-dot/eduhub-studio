@@ -97,7 +97,7 @@ WIDGETS.assembly = el => {
   const LAY = { wide: { W: 900, H: 470, b: [66, 28], d: [352, 190], r: [530, 28], f: [742, 218], rail: [40, 348, 660, 78] }, tall: { W: 440, H: 750, b: [62, 24], d: [292, 40], r: [180, 300], f: [268, 480], rail: [18, 640, 404, 48] } };
   const saved = Object.assign({ fix: {} }, store.get('eh_asm', {}) || {});
   const inl = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
-  let mode = 'guide', lay = '', at = {}, parts = new Set(), wires = [], sel = null, pick = null, on = false, res = null, T = 24, relay = false, seenOn = false, done = false, log = [], timer = 0, clock = 0, t0 = 0, spent = 0, bad = 0, tries = 0, probe = false, msg = null, fi = 0, drag = null, cmd = false;
+  let mode = 'guide', lay = '', at = {}, parts = new Set(), wires = [], sel = null, pick = null, on = false, res = null, T = 24, relay = false, seenOn = false, done = false, log = [], timer = 0, clock = 0, t0 = 0, spent = 0, bad = 0, tries = 0, probe = false, msg = null, fi = 0, drag = null, cmd = false, thr = 26, auto = true, man = false, seenOff = false;
 
   el.innerHTML = `<div class="cl asm">
   <div class="cl-tabs" role="group" aria-label="Режим сборки">${[['guide', '📘 По шагам'], ['free', '🧩 Соберу сам'], ['fix', '🔧 Ремонт'], ['exam', '⏱ Экзамен']].map(([k, n]) => `<button data-a="mode" data-v="${k}">${n}<small data-n="${k}"></small></button>`).join('')}</div>
@@ -107,7 +107,10 @@ WIDGETS.assembly = el => {
   <div class="asm-bar"><button class="btn p" data-a="power"></button><button class="btn" data-a="probe">🔎 Прозвонить схему</button><button class="btn" data-a="undo">↩ Отменить провод</button><button class="btn" data-a="del">✂️ Снять выбранный</button><button class="btn" data-a="clear">🧹 Начать заново</button></div>
   <div class="asm-clock hide">⏱ <b data-t="clock">0:00</b></div><div class="asm-res" aria-live="polite"></div>
   <div class="cl-two asm-run"><div class="asm-test"><b>🌡 Проверка в работе</b><label>Температура у датчика <b data-t="T"></b><input type="range" data-r="T" min="18" max="34" step="0.5" aria-label="Температура у датчика"></label>
-    <p class="muted">Порог 26°, гистерезис 1°: включение при 26°, выключение при 25°.</p><ul class="asm-ck"></ul></div>
+    <p class="muted" data-t="rule"></p><ul class="asm-ck"></ul></div>
+    <div class="cl-phone"><div class="cl-ph-h"><span>📱 Blynk</span><i data-t="net"></i></div><div class="asm-v0" data-t="v0"></div><div class="cl-stat" data-t="v1"></div>
+      <label class="cl-sl"><span>V2 · Порог <b data-t="thr"></b></span><input type="range" data-r="thr" min="20" max="33" step="0.5" aria-label="V2, порог"></label>
+      <div class="cl-sw"><span>V3 · Режим</span><button data-a="v3" role="switch" aria-label="V3, режим"></button></div><div class="cl-sw"><span>V4 · Вентилятор</span><button data-a="v4" role="switch" aria-label="V4, вентилятор"></button></div></div>
     <div class="cl-log"><div class="cl-cap">🖥 Монитор порта · 115200 бод</div><pre></pre></div></div>
   <details class="asm-tab"><summary>📋 Таблица подключений</summary><div class="tblwrap"><table><thead><tr><th>Деталь</th><th>Вывод</th><th>Куда</th></tr></thead><tbody>
     ${[['DHT11', 'VCC / DATA / GND', '3V3 / D2 / GND'], ['Реле', 'VCC / GND / IN', '5 В / GND / D1'], ['Реле, контакты', 'COM / NO', '5 В / «+» вентилятора'], ['Вентилятор', '«−»', 'GND']].map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details></div>`;
@@ -163,7 +166,10 @@ WIDGETS.assembly = el => {
     q('.asm-clock').classList.toggle('hide', mode !== 'exam'); q('[data-t=clock]').textContent = mmss(spent);
     q('.asm-tab').classList.toggle('hide', mode === 'exam'); q('.asm-run').classList.toggle('hide', !on);
     q('[data-r=T]').value = T; q('[data-t=T]').textContent = climF(T) + '°';
-    const ck = [['Плата стартовала', on && !res.dead], ['Датчик отвечает', on && !res.dead && res.sensor], ['Нагрели до 26°: вентилятор заработал', seenOn], ['Остудили до 25°: вентилятор остановился', done]];
+    const live = on && !res.dead, put = (k, v) => { const n = q(`[data-t=${k}]`); if (n.textContent !== v) n.textContent = v; };
+    const ck = [['Плата стартовала и вышла в Blynk', live], ['Датчик отвечает, V0 обновляется', live && res.sensor], ['Нагрели до порога: вентилятор заработал', seenOn], ['Остудили на 1° ниже порога: остановился', seenOff], ['Blynk: V3 → РУЧНОЙ, V4 → ВКЛ', done]];
+    put('rule', `Порог ${climF(thr)}°, гистерезис 1°: включение при ${climF(thr)}°, выключение при ${climF(thr - 1)}°.`); put('net', live ? '● online' : '○ offline'); q('[data-t=net]').className = live ? 'on' : ''; put('v0', live && res.sensor ? climF(T) + '°' : '--'); put('v1', 'V1 · Охлаждение ' + (relay ? 'ВКЛ' : 'ВЫКЛ')); q('[data-t=v1]').classList.toggle('on', relay); put('thr', climF(thr) + '°'); q('[data-r=thr]').value = thr;
+    [['v3', auto, auto ? 'АВТО' : 'РУЧНОЙ'], ['v4', man, man ? 'ВКЛ' : 'ВЫКЛ']].forEach(([k, v, s]) => { const n = q(`[data-a=${k}]`); n.textContent = s; n.setAttribute('aria-checked', v); });
     html(q('.asm-ck'), on ? ck.map(([n, k]) => `<li class="${k ? 'ok' : ''}">${k ? '✓' : '○'} ${n}</li>`).join('') : '');
     const pre = q('.cl-log pre'); pre.innerHTML = log.slice(-40).map(l => `<span class="${/Ошибка/.test(l) ? 'er' : /^>>>/.test(l) ? 'ev' : ''}">${esc(l)}</span>`).join(''); pre.scrollTop = pre.scrollHeight;
     brief(st); result();
@@ -176,8 +182,8 @@ WIDGETS.assembly = el => {
     let h = '';
     const box = (ic, t, p, x, c) => `<div class="cl-brief ${c || ''}"><div class="cl-bi">${ic}</div><div><b>${t}</b><p>${p}</p>${x || ''}</div></div>`;
     if (mode === 'fix') h = `<div class="cl-steps">${ASM_FIX.map((x, i) => `<button data-a="case" data-v="${i}" class="${i === fi ? 'on' : ''} ${saved.fix[i] ? 'ok' : ''}"><span>${saved.fix[i] ? '✓' : i + 1}</span><small>${x.t}</small></button>`).join('')}</div>`;
-    const test = 'Двигайте ползунок температуры под столом: сначала **нагрейте до 26°**, затем **остудите до 25°**.';
-    if (done) h += box('🎉', mode === 'fix' ? 'Починили!' : 'Система работает!', mode === 'exam' ? `Результат: <b>${score()} из 100</b>. Время ${mmss(spent)}, опасных включений: ${bad}, неудачных: ${tries}.` : 'Датчик измеряет, плата решает, реле включает вентилятор и вовремя его выключает.', mode === 'guide' ? '<button class="btn p" data-a="mode" data-v="free">Теперь соберу сам →</button>' : mode === 'free' ? '<button class="btn p" data-a="mode" data-v="fix">К ремонту →</button>' : mode === 'fix' ? (ASM_FIX.every((_, i) => saved.fix[i]) ? '<button class="btn p" data-a="mode" data-v="exam">На экзамен →</button>' : '<button class="btn p" data-a="nextcase">Следующая поломка →</button>') : '<button class="btn p" data-a="clear">Пересдать</button>', 'win');
+    const test = !seenOn ? `Двигайте ползунок под столом: **нагрейте датчик до ${climF(thr)}°**.` : !seenOff ? `Вентилятор работает. Теперь **остудите до ${climF(thr - 1)}°**.` : 'Автоматика работает. Возьмите пульт **Blynk**: переведите **V3 в РУЧНОЙ** и включите **V4**.';
+    if (done) h += box('🎉', mode === 'fix' ? 'Починили!' : 'Система работает!', mode === 'exam' ? `Результат: <b>${score()} из 100</b>. Время ${mmss(spent)}, опасных включений: ${bad}, неудачных: ${tries}.` : 'Датчик измеряет, плата решает, реле включает и выключает вентилятор, а пульт Blynk управляет им издалека.', mode === 'guide' ? '<button class="btn p" data-a="mode" data-v="free">Теперь соберу сам →</button>' : mode === 'free' ? '<button class="btn p" data-a="mode" data-v="fix">К ремонту →</button>' : mode === 'fix' ? (ASM_FIX.every((_, i) => saved.fix[i]) ? '<button class="btn p" data-a="mode" data-v="exam">На экзамен →</button>' : '<button class="btn p" data-a="nextcase">Следующая поломка →</button>') : '<button class="btn p" data-a="clear">Пересдать</button>', 'win');
     else if (mode === 'guide') h += st === -1 && parts.size < 4 ? box('📦', 'Шаг 1. Выложите детали', 'Нажимайте на детали в коробке: они лягут на свои места. Питание пока отключено.') : st >= 0 ? box('🔗', `Провод ${st + 1} из ${ASM_STEPS.length}. ${ASM_STEPS[st][2]}`, `${ASM_STEPS[st][3]} <span class="muted">Нажмите на один мигающий вывод, потом на другой, или протяните провод.</span>`, `<div class="pbar"><i style="width:${Math.round(st / ASM_STEPS.length * 100)}%"></i></div>`) : on ? box('🌡', 'Проверьте систему в работе', inl(test)) : box('⚡', 'Схема собрана. Включайте питание', 'Сначала взгляните на стол ещё раз: красное не должно касаться чёрного.');
     else if (mode === 'free') h += box('🧩', on ? 'Проверьте систему в работе' : 'Соберите климат-контроль сами', on ? inl(test) : 'Подсказок на выводах нет. Если схема не заработает, прочитайте симптом и найдите причину. Таблица подключений лежит под столом.');
     else if (mode === 'fix') h += box('🛠️', ASM_FIX[fi].t, ASM_FIX[fi].s + (on ? ' ' + inl(test) : ' Нажмите на провод, чтобы выбрать его, и снимите. Затем проведите правильный и включите питание.'));
@@ -219,15 +225,15 @@ WIDGETS.assembly = el => {
       setTimeout(() => { const b = q('.asm-boom'); if (b) b.innerHTML = ''; }, 1100); return state();
     }
     if (!r.ok) tries++;
-    on = true; res = r; relay = false; seenOn = false; done = false; T = 24; tell(); log = r.dead ? [] : ['=== Климат-контроль: старт ===', 'Охлаждение: ВЫКЛ (безопасный старт)'];
+    on = true; res = r; relay = false; seenOn = seenOff = done = man = false; T = 24; tell(); log = r.dead ? [] : ['=== Климат-контроль: старт ===', 'Охлаждение: ВЫКЛ (безопасный старт)', '[Blynk] Ready: синхронизация V2, V3; сброс V4 в 0'];
     timer = setInterval(poll, 900); poll();
   }
   function poll() {
     if (!on || res.dead) return state();
     if (!res.sensor) { log.push('Ошибка чтения DHT11 (NaN)'); return state(); }
-    const next = climDecide(cmd, T, 26, 1); if (next !== cmd) { cmd = next; log.push(next ? '>>> АВТО: T >= порога, охлаждение ВКЛЮЧЕНО' : '>>> АВТО: T <= порог - гистерезис, охлаждение ВЫКЛЮЧЕНО'); }
-    relay = cmd && res.coil; log.push(`T: ${T.toFixed(1)} C | порог: 26.0 | охлаждение: ${cmd ? 'ВКЛ' : 'ВЫКЛ'}`); if (log.length > 80) log.shift();
-    if (res.ok && !done) { if (cmd) seenOn = true; else if (seenOn) win(); }
+    const next = auto ? climDecide(cmd, T, thr, 1) : man; if (next !== cmd) { cmd = next; log.push(!auto ? '>>> РУЧНОЙ (V4): охлаждение ' + (next ? 'ВКЛЮЧЕНО' : 'ВЫКЛЮЧЕНО') : next ? '>>> АВТО: T >= порога, охлаждение ВКЛЮЧЕНО' : '>>> АВТО: T <= порог - гистерезис, охлаждение ВЫКЛЮЧЕНО'); }
+    relay = cmd && res.coil; log.push(`T: ${T.toFixed(1)} C | порог: ${thr.toFixed(1)} | охлаждение: ${cmd ? 'ВКЛ' : 'ВЫКЛ'}`); if (log.length > 80) log.shift();
+    if (res.ok && !done) { if (auto && cmd) seenOn = true; else if (auto && seenOn) seenOff = true; else if (!auto && cmd && seenOff) win(); }
     state();
   }
   function win() {
@@ -237,7 +243,7 @@ WIDGETS.assembly = el => {
     b.innerHTML = Array.from({ length: 28 }, (_, i) => `<span style="left:${Math.random() * 100}%;animation-delay:${(Math.random() * .6).toFixed(2)}s">${['🎉', '🔧', '⭐', '🌀'][i % 4]}</span>`).join(''); root.appendChild(b); setTimeout(() => b.remove(), 3200);
   }
   function open(m, c) {
-    off(); clearInterval(clock); clock = 0; mode = m; wires = []; parts = new Set(); sel = pick = null; probe = false; seenOn = done = cmd = false; log = []; bad = tries = spent = 0; T = 24; tell();
+    off(); clearInterval(clock); clock = 0; mode = m; wires = []; parts = new Set(); sel = pick = null; probe = false; seenOn = seenOff = done = cmd = man = false; auto = true; thr = 26; log = []; bad = tries = spent = 0; T = 24; tell();
     if (m === 'fix') {
       const f = ASM_FIX.findIndex((_, i) => !saved.fix[i]); fi = c != null ? c : Math.max(0, f); parts = new Set(['b', 'd', 'r', 'f']);
       wires = ASM_GOOD.flatMap(w => { const ch = ASM_FIX[fi].ch; return w[0] in ch ? (ch[w[0]] ? [ch[w[0]].slice()] : []) : [w.slice()]; });
@@ -253,9 +259,10 @@ WIDGETS.assembly = el => {
     if (a === 'part') return place(v); if (a === 'all') { parts = new Set(['b', 'd', 'r', 'f']); tell(); return scene(); }
     if (a === 'mains') { tell('⛔ Провод 220 В возвращаем учителю.', 'Напряжение сети опасно для жизни. В учебных схемах работаем только с 5 В от USB.', 'bad'); return state(); }
     if (a === 'power') { cmd = false; return power(); } if (a === 'undo') return removeWire(wires.length - 1); if (a === 'del') return removeWire(sel);
+    if (a === 'v3' || a === 'v4') { if (!on || res.dead) return; if (a === 'v3') { auto = !auto; log.push('Режим управления (V3): ' + (auto ? 'АВТО' : 'РУЧНОЙ')); } else { man = !man; log.push(`Ручной сигнал (V4): ${man ? 'ВКЛ' : 'ВЫКЛ'}${auto ? ' (игнорируется: АВТО)' : ''}`); } return poll(); }
     if (a === 'probe') { if (on) { tell('Сначала отключите питание.', 'Прозванивают только обесточенную схему.'); } else { probe = !probe; tell(); } return state(); }
   });
-  root.addEventListener('input', e => { if (e.target.dataset.r === 'T') { T = +e.target.value; q('[data-t=T]').textContent = climF(T) + '°'; const t = q('.asm-temp'); if (t && on && res.sensor) t.textContent = climF(T) + '°'; } });
+  root.addEventListener('input', e => { if (e.target.dataset.r === 'thr') { thr = +e.target.value; q('[data-t=thr]').textContent = climF(thr) + '°'; } if (e.target.dataset.r === 'T') { T = +e.target.value; q('[data-t=T]').textContent = climF(T) + '°'; const t = q('.asm-temp'); if (t && on && res.sensor) t.textContent = climF(T) + '°'; } });
 
   /* Провода: касание двух выводов или протягивание. Мышью можно двигать и сами детали */
   const pt = e => { const m = svg.getScreenCTM().inverse(), p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m); return [p.x, p.y]; };
