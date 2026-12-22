@@ -34,7 +34,7 @@ pre{background:#0f1622;color:#dbe4f3;padding:12px;border-radius:10px;overflow:au
 button{font:inherit;padding:9px 16px;border-radius:10px;border:1px solid #3550b8;background:#3550b8;color:#fff;cursor:pointer}details{margin:8px 0}</style></head><body>
 <h1>${esc(title)}</h1><p>${esc(loc(r.d))}</p>${loc(r.g) ? `<p><b>Цель:</b> ${esc(loc(r.g))}</p>` : ''}
 ${media}${slides}${lab}${r.body ? md(r.body) : ''}${r.widget ? '<p><i>Интерактивный тренажёр доступен на платформе EduHub Studio.</i></p>' : ''}
-${quiz ? `<h2>Тест</h2><form id="quiz">${quiz.map((q, n) => `<div class="q"><b>${n + 1}. ${esc(q.q)}</b>${q.a.map((a, k) => `<label><input type="radio" name="q${n}" value="${k}"> ${esc(a)}</label>`).join('')}<div class="fb"></div></div>`).join('')}<button type="submit">${x('Проверить')}</button> <b id="res"></b></form>`
+${quiz ? `<h2>Тест</h2><form id="quiz">${quiz.map((q, n) => `<div class="q"><b>${n + 1}. ${qHTML(q.q)}</b>${q.a.map((a, k) => `<label><input type="radio" name="q${n}" value="${k}"> ${esc(a)}</label>`).join('')}<div class="fb"></div></div>`).join('')}<button type="submit">${x('Проверить')}</button> <b id="res"></b></form>`
     : `<p><button id="doneBtn">✓ Материал изучен</button></p>`}
 <script>
 // ---- Связь с LMS по стандарту SCORM 1.2 ----

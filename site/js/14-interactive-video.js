@@ -1,7 +1,7 @@
 /* EduHub Studio · 12. ИНТЕРАКТИВНОЕ ВИДЕО: остановки с вопросами прямо в плеере */
 /* =========================================================
    12. ИНТЕРАКТИВНОЕ ВИДЕО: остановки с вопросами прямо в плеере
-   r.stops = [{ t: секунда, kind: 'choice' | 'open' | 'reflect', q, a: [варианты], c: верный, e: пояснение }]
+   r.stops = [{ t: секунда, to: с какой секунды продолжить (необязательно), kind: 'choice' | 'open' | 'reflect', q, a: [варианты], c: верный, e: пояснение }]
    Работает с YouTube (через официальный IFrame API) и с видеофайлами (MP4/WebM).
    Перемотать вопрос нельзя: при перемотке вперёд видео остановится на пропущенном вопросе.
    ========================================================= */
@@ -24,16 +24,16 @@ const stopsText = st => (st || []).map(s => `${fmtT(s.t)} | ${s.kind === 'reflec
 WIDGETS.ivp = (el, r) => {
   const stops = (r.stops || []).slice().sort((a, b) => a.t - b.t), done = {}, url = r.url || '', yid = ytId(url);
   el.innerHTML = `<div class="ivp"><div class="ivp-stage"><div class="ivp-media"></div><div class="ivp-ov" hidden></div></div>
-    <div class="ivp-bar"><span class="muted">🕹️ ${x('Интерактивное видео')}: ${stops.length} остановок с вопросами</span><span style="flex:1"></span><button class="btn sm" data-ivp="fs" title="Во весь экран">⛶</button></div>
+    <div class="ivp-bar"><span class="muted">🕹️ ${x('Интерактивное видео')}: ${x('остановок с вопросами')} — ${stops.length}</span><span style="flex:1"></span><button class="btn sm" data-ivp="fs" title="Во весь экран">⛶</button></div>
     <div class="ivp-stops">${stops.map((s, i) => `<button class="ivp-chip" data-ivp-go="${i}" title="${esc(s.q)}"><b>${fmtT(s.t)}</b> ${s.kind === 'choice' ? '❓' : s.kind === 'reflect' ? '🪞' : '💬'}</button>`).join('')}</div></div>`;
   const media = el.querySelector('.ivp-media'), ov = el.querySelector('.ivp-ov'); let P = null, timer = 0, active = -1, dead = false;
   const api = { time: () => 0, pause() {}, play() {}, seek() {} };
   const chip = i => el.querySelector(`[data-ivp-go="${i}"]`);
   const finish = () => { const ch = stops.filter(s => s.kind === 'choice'), ok = ch.filter((s, i) => done[stops.indexOf(s)] === 'ok').length;
-    if (Object.keys(done).length === stops.length) { toast(`Интерактивное видео пройдено${ch.length ? `: ${ok} из ${ch.length} верно` : ''}`); logAct('🕹️', `${x('Интерактивное видео')} «${loc(r.t)}»`); onActivityDone(r, ch.length ? `${ok}/${ch.length}` : 'просмотрено', { wrong: stops.map((s, i) => done[i] === 'bad' ? i : -1).filter(i => i >= 0), total: ch.length }); } };
+    if (Object.keys(done).length === stops.length) { toast(`${x('Интерактивное видео пройдено')}${ch.length ? `: ${ok}/${ch.length}` : ''}`); logAct('🕹️', `${x('Интерактивное видео')} «${loc(r.t)}»`); onActivityDone(r, ch.length ? `${ok}/${ch.length}` : 'просмотрено', { wrong: stops.map((s, i) => done[i] === 'bad' ? i : -1).filter(i => i >= 0), total: ch.length }); } };
   const show = i => {
     active = i; api.pause(); const s = stops[i];
-    ov.innerHTML = `<div class="ivp-card"><small>⏸ ${fmtT(s.t)} · ${s.kind === 'choice' ? 'Вопрос' : s.kind === 'reflect' ? 'Подумайте' : x("Ответьте своими словами")}</small><h3>${esc(s.q)}</h3>
+    ov.innerHTML = `<div class="ivp-card"><small>⏸ ${fmtT(s.t)} · ${s.kind === 'choice' ? x('Вопрос') : s.kind === 'reflect' ? x('Подумайте') : x("Ответьте своими словами")}</small><h3>${qHTML(s.q)}</h3>
       ${s.kind === 'choice' ? `<div class="ivp-opts">${s.a.map((o, k) => `<button class="btn" data-ivp-ans="${k}">${esc(o)}</button>`).join('')}</div>` : `<textarea rows="3" placeholder="${x('Ваш ответ')}"></textarea><button class="btn p" data-ivp-next>${x('Ответить и продолжить')} ▶</button>`}
       <div class="ivp-fb"></div></div>`;
     ov.hidden = false; const f = ov.querySelector('button,textarea'); if (f) f.focus();
@@ -42,8 +42,8 @@ WIDGETS.ivp = (el, r) => {
   ov.addEventListener('click', e => {
     const a = e.target.closest('[data-ivp-ans]'), nx = e.target.closest('[data-ivp-next]'), s = stops[active]; if (!s) return;
     if (a) { const k = +a.dataset.ivpAns, ok = k === s.c; done[active] = ok ? 'ok' : 'bad'; ov.querySelectorAll('[data-ivp-ans]').forEach((b, j) => { b.disabled = true; b.classList.toggle('ok', j === s.c); b.classList.toggle('bad', j === k && !ok); });
-      ov.querySelector('.ivp-fb').innerHTML = `<p class="${ok ? 'ok' : 'bad'}">${ok ? '✓ Верно!' : '✗ Неверно. Верный ответ: ' + esc(s.a[s.c])}</p>${s.e ? `<p>${esc(s.e)}</p>` : ''}<button class="btn p" data-ivp-next>${x('Продолжить')} ▶</button>`; ov.querySelector('[data-ivp-next]').focus(); return; }
-    if (nx) { if (done[active] == null) done[active] = 'ok'; const c = chip(active); if (c) c.classList.add(done[active]); ov.hidden = true; active = -1; api.play(); finish(); }
+      ov.querySelector('.ivp-fb').innerHTML = `<p class="${ok ? 'ok' : 'bad'}">${ok ? `✓ ${x('Верно')}!` : `✗ ${x('Неверно')}. ${x('Верный ответ')}: ` + esc(s.a[s.c])}</p>${s.e ? `<p>${esc(s.e)}</p>` : ''}<button class="btn p" data-ivp-next>${x('Продолжить')} ▶</button>`; ov.querySelector('[data-ivp-next]').focus(); return; }
+    if (nx) { if (done[active] == null) done[active] = 'ok'; const c = chip(active); if (c) c.classList.add(done[active]); ov.hidden = true; active = -1; if (s.to > api.time()) api.seek(s.to); api.play(); finish(); }
   });
   el.addEventListener('click', e => { const g = e.target.closest('[data-ivp-go]'); if (g) { const s = stops[+g.dataset.ivpGo]; api.seek(Math.max(0, s.t - 3)); api.play(); }
     if (e.target.closest('[data-ivp="fs"]')) { const st = el.querySelector('.ivp-stage'); document.fullscreenElement ? document.exitFullscreen() : st.requestFullscreen && st.requestFullscreen(); } });
@@ -53,7 +53,7 @@ WIDGETS.ivp = (el, r) => {
       events: { onReady: () => { Object.assign(api, { time: () => P.getCurrentTime ? P.getCurrentTime() : 0, pause: () => P.pauseVideo(), play: () => P.playVideo(), seek: t => P.seekTo(t, true) }); tick(); } } }); })
       .catch(e => { media.innerHTML = embedHTML(url, 'video', loc(r.t)) + `<p class="muted">${esc(e.message)} — остановки недоступны.</p>`; });
   } else {
-    media.innerHTML = `<video src="${esc(url)}" controls playsinline preload="metadata" crossorigin="anonymous">${vttTrack(r.vtt)}</video>`;
+    media.innerHTML = `<video src="${esc(url)}" controls playsinline preload="metadata" crossorigin="anonymous">${vttTrack(r.vtt, r.vttCfg)}</video>`;
     const v = media.querySelector('video'); Object.assign(api, { time: () => v.currentTime, pause: () => v.pause(), play: () => v.play(), seek: t => { v.currentTime = t; } }); tick();
   }
   return () => { dead = true; clearTimeout(timer); if (P && P.destroy) try { P.destroy(); } catch (e) {} };

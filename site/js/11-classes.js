@@ -316,7 +316,7 @@ function classStatsHTML(D) {
   // самые трудные вопросы тестов
   const hard = []; items.forEach(it => { const r = it.resource_id != null ? S.res.find(x => x.id === +it.resource_id) : null; if (!r || !r.quiz) return;
     const det = P.filter(p => p.item_id === it.id && p.detail && Array.isArray(p.detail.wrong)); if (!det.length) return;
-    r.quiz.forEach((q, n) => { const w = det.filter(p => p.detail.wrong.includes(n)).length; if (w) hard.push({ q: q.q, test: loc(r.t), w, of: det.length, ans: q.a[q.c] }); }); });
+    r.quiz.forEach((q, n) => { const w = det.filter(p => p.detail.wrong.includes(n)).length; if (w) hard.push({ q: q.q.replace(/~~~/g, ''), test: loc(r.t), w, of: det.length, ans: q.a[q.c] }); }); });
   hard.sort((a, b) => b.w / b.of - a.w / a.of);
   const totalDone = perItem.reduce((s, x) => s + x.done, 0), allSc = perItem.filter(x => x.avg != null);
   return `<div class="grid s" style="margin-bottom:14px">

@@ -2,13 +2,14 @@
    • Файлы сайта — сначала из сети (всегда свежие), без интернета — из кэша (версия 702566cb04 меняется при каждой сборке).
    • Библиотеки и шрифты с CDN — кэшируются после первой загрузки.
    • Запросы к Supabase, YouTube и другим сервисам не кэшируются: это живые данные. */
-const VERSION = 'eduhub-2026-12-22-assembly3d-2';
+const VERSION = 'eduhub-2026-12-23-python-cycles-1';
 const SHELL = [
  "./index.html",
  "./css/app.css",
  "./js/config.js",
  "./js/content.js",
  "./js/content-climate.js",
+ "./js/content-python.js",
  "./js/00-seed.js",
  "./js/01-core.js",
  "./js/02-catalog.js",
@@ -38,6 +39,7 @@ const SHELL = [
  "./js/19f-climate.js",
  "./js/19g-assembly.js",
  "./js/19h-assembly3d.js",
+ "./js/19i-python.js",
  "./lib/library.json",
  "./js/20-boot.js",
  "./manifest.webmanifest",
@@ -57,6 +59,7 @@ self.addEventListener('fetch', e => {
     e.respondWith(fetch(req).then(r => { const copy = r.clone(); caches.open(VERSION).then(c => c.put('./index.html', copy)); return r; }).catch(() => caches.match('./index.html')));
     return;
   }
+  if (/\.mp4$/i.test(url.pathname)) return;                            // видео не кэшируем: файлы большие и загружаются частями
   if (url.origin === location.origin) {                                 // файлы сайта: сеть, без интернета — кэш
     e.respondWith(fetch(req).then(r => { if (r.ok) { const copy = r.clone(); caches.open(VERSION).then(c => c.put(req, copy)); } return r; }).catch(() => caches.match(req)));
     return;

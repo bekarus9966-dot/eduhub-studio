@@ -15,7 +15,7 @@ function testBuilder(rid) {
   if (!S.admin) return;
   const src = rid ? S.res.find(r => r.id === rid) : null;
   TB = { rid: src ? src.id : null, title: src ? loc(src.t) : '', desc: src ? loc(src.d) : '', disc: src ? src.disc : 'dped', lvl: src ? src.lvl : 'bach',
-    cfg: Object.assign({ shuffle: false, shuffleOpts: true, time: 0, pass: 70 }, (src && src.quizCfg) || {}),
+    cfg: Object.assign({ shuffle: false, shuffleOpts: true, time: 0, pass: src && src.quizCfg && src.quizCfg.routes ? 0 : 70 }, (src && src.quizCfg) || {}),
     qs: src && src.quiz ? clone(src.quiz) : [{ q: '', a: ['', '', ''], c: 0, e: '' }], panel: '', toBank: true };
   const opt = (key, val) => Object.entries(TAX[key]).map(([k, l]) => `<option value="${k}" ${k === val ? 'selected' : ''}>${esc(l[S.lang] || l.ru)}</option>`).join('');
   openModal(`${dlgHead(src ? '📝 Редактирование теста' : '📝 Конструктор тестов')}<div class="dlg-body tb">
@@ -82,7 +82,7 @@ function tbSave() {
   if (!qs.length) return toast('Добавьте хотя бы один вопрос');
   if (bad >= 0) { toast(`Вопрос ${bad + 1}: нужен текст, минимум 2 варианта и отмеченный верный ответ`); const el = $('tbQs').children[bad]; if (el) el.scrollIntoView({ block: 'center' }); return; }
   qs.forEach(q => { const keep = q.a.map((x, k) => [x, k]).filter(p => p[0]); q.c = Math.max(0, keep.findIndex(p => p[1] === q.c)); q.a = keep.map(p => p[0]); });
-  const cfg = { shuffle: $('tb-sh').checked, shuffleOpts: $('tb-so').checked, time: +$('tb-time').value || 0, pass: +$('tb-pass').value || 0 };
+  const cfg = { ...(TB.cfg.routes ? { routes: TB.cfg.routes } : {}), shuffle: $('tb-sh').checked, shuffleOpts: $('tb-so').checked, time: +$('tb-time').value || 0, pass: +$('tb-pass').value || 0 };
   const fields = { t: { ru: title }, d: { ru: $('tb-desc').value.trim() || `Тест: ${qs.length} вопросов с пояснениями.` }, disc: $('tb-d').value, lvl: $('tb-l').value, fmt: 'test', quiz: qs, quizCfg: cfg, updated: today(),
     g: { ru: 'Проверить понимание темы «' + title + '»' }, i: { ru: `Ответьте на все вопросы и нажмите «${x('Проверить')}».${cfg.time ? ` ${x('Время')} — ${cfg.time} мин.` : ''}${cfg.pass ? ` Для зачёта нужно ${cfg.pass}%.` : ''}` } };
   if ($('tb-bank').checked) { const n = qbankAdd(qs, title); if (n) toast(`В банк добавлено вопросов: ${n}`); }

@@ -174,6 +174,8 @@ function md(src) {
 /* ---------- Интерактивный тест ---------- */
 /* Настройки теста (r.quizCfg): shuffle — перемешать вопросы, shuffleOpts — варианты, time — минуты (0 — без ограничения), pass — проходной %.
    Перемешивается только порядок показа: номера вопросов и вариантов в форме остаются исходными, поэтому проверка не меняется. */
+/* Текст вопроса: код между строками ~~~ показывается блоком, с переносами и отступами */
+const qHTML = s => String(s == null ? '' : s).split(/^~~~[ \t]*\r?$/m).map((p, i) => i % 2 ? `<pre class="code"><code>${esc(p.replace(/^\r?\n|\r?\n$/g, ''))}</code></pre>` : esc(p.trim())).join('');
 const shuffled = a => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 function quizHTML(r) {
   const best = (store.get('eh_quiz', {}) || {})[r.id], cfg = r.quizCfg || {}, idx = r.quiz.map((_, i) => i);
@@ -182,7 +184,7 @@ function quizHTML(r) {
     ${cfg.time || cfg.pass ? `<div class="quiz-meta">${cfg.time ? `<span>⏱ ${x('Время')}: <b data-quiz-clock>${cfg.time}:00</b></span><button type="button" class="btn sm" data-quiz-start>▶ ${x('Начать')}</button>` : ''}${cfg.pass ? `<span>${x('Проходной балл')}: <b>${cfg.pass}%</b></span>` : ''}</div>` : ''}
     <div class="quiz-body" ${cfg.time ? 'hidden' : ''}>
     ${order.map((n, pos) => { const q = r.quiz[n], opts = cfg.shuffleOpts ? shuffled(q.a.map((_, k) => k)) : q.a.map((_, k) => k);
-      return `<fieldset class="qq" data-q="${n}"><legend><span class="qn">${pos + 1}</span>${esc(q.q)}</legend>
+      return `<fieldset class="qq" data-q="${n}"><legend><span class="qn">${pos + 1}</span><span class="qt">${qHTML(q.q)}</span></legend>
       ${opts.map(k => `<label><input type="radio" name="q${n}" value="${k}"> <span>${esc(q.a[k])}</span></label>`).join('')}<div class="qe hide"></div></fieldset>`; }).join('')}
     <div class="row tight" style="align-items:center"><button class="btn p" type="submit">✓ ${x('Проверить')}</button><button class="btn" type="button" data-quiz-reset>↺ ${x('Заново')}</button><b class="qres"></b></div></div></form>`;
 }
@@ -202,21 +204,23 @@ function quizCheck(form) {
   r.quiz.forEach((q, n) => {
     const fs = form.querySelector(`[data-q="${n}"]`), sel = form.querySelector(`[name=q${n}]:checked`), e = fs.querySelector('.qe');
     fs.classList.remove('ok', 'bad'); fs.querySelectorAll('label').forEach((l, k) => l.classList.toggle('right', k === q.c));
-    if (!sel && form.dataset.timeup) { wrong.push(n); fs.classList.add('bad'); e.textContent = '✗ Нет ответа. ' + (q.e || ''); e.classList.remove('hide'); return; }
+    if (!sel && form.dataset.timeup) { wrong.push(n); fs.classList.add('bad'); e.textContent = `✗ ${x('Нет ответа')}. ` + (q.e || ''); e.classList.remove('hide'); return; }
     if (!sel) { miss++; e.classList.add('hide'); return; }
     const good = +sel.value === q.c; if (good) ok++; else wrong.push(n);
-    fs.classList.add(good ? 'ok' : 'bad'); e.textContent = (good ? '✓ Верно. ' : '✗ Неверно. ') + (q.e || ''); e.classList.remove('hide');
+    fs.classList.add(good ? 'ok' : 'bad'); e.textContent = (good ? `✓ ${x('Верно')}. ` : `✗ ${x('Неверно')}. `) + (q.e || ''); e.classList.remove('hide');
   });
   const res = form.querySelector('.qres'), pct = Math.round(ok / r.quiz.length * 100);
   const pass = (r.quizCfg || {}).pass;
   res.innerHTML = `${ok} / ${r.quiz.length} (${pct}%)${miss ? ` · ${x('без ответа')}: ${miss}` : ''} ${pass && !miss ? (pct >= pass ? `<span class="ok">· ${x('зачтено')} ✓</span>` : `<span class="bad">· ${x('не зачтено')} (${x('Проходной балл').toLowerCase()} ${pass}%)</span>`) : pct >= 70 ? '🎉' : ''}`;
+  const rt = !miss && ((r.quizCfg || {}).routes || []).find(v => ok >= v.min), old = form.querySelector('.qroute'); if (old) old.remove();   // маршрут урока по числу верных ответов
+  if (rt) res.parentElement.insertAdjacentHTML('afterend', `<div class="qroute py-msg ${esc(rt.k)}"><b>${esc(rt.t)} маршрут.</b> ${esc(rt.d)}</div>`);
   if (!miss) form.dataset.done = 1;
   if (!miss && typeof r.id === 'number') { const b = store.get('eh_quiz', {}) || {}; if (!(b[r.id] >= ok)) { b[r.id] = ok; store.set('eh_quiz', b); } logAct('📝', `Тест «${loc(r.t)}»: ${ok} из ${r.quiz.length}`); }
   if (!miss && typeof onQuizDone === 'function') onQuizDone(r, ok, wrong);
 }
 let CUR_ITEM = null;   // материал класса, открытый в просмотрщике (у него нет записи в каталоге)
 $('modal').addEventListener('submit', e => { if (e.target.matches('.quiz')) { e.preventDefault(); quizCheck(e.target); } });
-$('modal').addEventListener('click', e => { if (e.target.closest('[data-quiz-reset]')) { const f = e.target.closest('form'); f.reset(); delete f.dataset.done; delete f.dataset.timeup; f.querySelectorAll('.qq').forEach(x => { x.classList.remove('ok', 'bad'); x.querySelectorAll('label').forEach(l => l.classList.remove('right')); x.querySelector('.qe').classList.add('hide'); }); f.querySelector('.qres').textContent = ''; } });
+$('modal').addEventListener('click', e => { if (e.target.closest('[data-quiz-reset]')) { const f = e.target.closest('form'); f.reset(); delete f.dataset.done; delete f.dataset.timeup; f.querySelectorAll('.qq').forEach(x => { x.classList.remove('ok', 'bad'); x.querySelectorAll('label').forEach(l => l.classList.remove('right')); x.querySelector('.qe').classList.add('hide'); }); f.querySelector('.qres').textContent = ''; const rt = f.querySelector('.qroute'); if (rt) rt.remove(); } });
 
 /* ---------- Просмотр ---------- */
 /* Тип содержимого по ссылке: видеохостинги, файлы с сервера, документы */
@@ -248,7 +252,7 @@ const gsEmbed = u => { const m = u.match(/presentation\/d\/([\w-]+)/); return m 
 function addCleanup(fn) { const prev = modalCleanup; modalCleanup = () => { if (prev) prev(); fn(); }; }
 /* Встроенное содержимое по ссылке (видео, документ, симулятор) */
 /* vtt — текст субтитров WebVTT для загруженных видео (доступность) */
-const vttTrack = vtt => { if (!vtt) return ''; const src = URL.createObjectURL(new Blob([vtt], { type: 'text/vtt' })); addCleanup(() => URL.revokeObjectURL(src)); return `<track kind="subtitles" srclang="ru" label="Субтитры" src="${src}" default>`; };
+const vttTrack = (vtt, c = {}) => { if (!vtt) return ''; const src = URL.createObjectURL(new Blob([vtt], { type: 'text/vtt' })); addCleanup(() => URL.revokeObjectURL(src)); return `<track kind="subtitles" srclang="${esc(c.lang || 'ru')}" label="${esc(c.label || 'Субтитры')}" src="${src}" ${c.off ? '' : 'default'}>`; };
 function embedHTML(u, fmt, title, vtt) {
   const k = urlKind(u, fmt), t = esc(title || ''), fr = (src, cls, extra) => `<div class="frame ${cls}"><iframe src="${esc(src)}" title="${t}" loading="lazy" allowfullscreen ${extra || ''}></iframe></div>`;
   if (k === 'youtube') return fr(ytEmbed(u), 'v', 'allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin"');
