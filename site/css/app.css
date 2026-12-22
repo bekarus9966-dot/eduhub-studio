@@ -898,3 +898,23 @@ html.dark .cl{--cl-hot:#ff9a66;--cl-cool:#6e9bff}
 .fig figcaption{font-size:.84rem;color:var(--muted);margin-top:6px}
 .slide .fig{margin:0}.slide .fig figcaption{display:none}.slide .fig svg{max-width:100%;max-height:34cqw;border:0;background:none;margin:0 auto}
 .dlg-body aside .btn{white-space:normal;text-align:center}
+/* Симулятор сборки */
+.asm-bench{border:1px solid var(--line);border-radius:16px;overflow:hidden;margin:12px 0}.asm-bench svg{display:block;width:100%;height:auto;user-select:none;-webkit-user-select:none}
+.asm-desk{fill:#e7dfd0}.asm-l{font:700 14px var(--sans);fill:#fff;pointer-events:none}.asm-l.dk{fill:#22303f}.asm-l.ink{fill:#33404e}.asm-l.red{fill:#b3322c}.asm-e{font-size:34px}
+.asm-slot{cursor:pointer}.asm-slot rect{fill:#fff;fill-opacity:.35;stroke:#a99c80;stroke-width:2.5;stroke-dasharray:9 7}.asm-slot .asm-e{opacity:.55}.asm-part{cursor:grab}
+.asm-pin{cursor:pointer;touch-action:none;outline:none}.asm-pin .h{fill:transparent}.asm-pin .v{fill:#f4d58a;stroke:#6d5a2a;stroke-width:2.5}.asm-pin.used .v{fill:#fff}
+.asm-pin:hover .h,.asm-pin:focus-visible .h{fill:#2c6bdc;fill-opacity:.25}.asm-pin:focus-visible .v{stroke:#1d4fc0;stroke-width:4}.asm-pin.pick .v{fill:#2c6bdc;stroke:#fff}.asm-pin.pick .h{fill:#2c6bdc;fill-opacity:.35}
+.asm-pin.hint .h{fill:#ff8a1f;fill-opacity:.5;animation:asmp 1s ease-in-out infinite alternate}@keyframes asmp{to{fill-opacity:.12}}
+.asm-wire{cursor:pointer}.asm-wire path{fill:none;stroke-linecap:round}.asm-wire .h{stroke:transparent;stroke-width:16}.asm-wire .o{stroke:#fff;stroke-width:8;opacity:.75}.asm-wire .c{stroke-width:5}.asm-wire.sel .o{stroke:#ffb02e;stroke-width:12;opacity:1}
+.asm-ghost{fill:none;stroke:#2c6bdc;stroke-width:4;stroke-dasharray:8 7;pointer-events:none}
+.asm-led{fill:#5c6875}.asm.a-on:not(.a-dead) .asm-led.p{fill:#ff5a4d}.asm.a-on:not(.a-dead) .asm-led.w{fill:#4dd17a}.asm.a-rel .asm-led.r{fill:#ffdf4d}.asm-a1,.asm.a-rel .asm-a0{opacity:0}.asm.a-rel .asm-a1{opacity:1}.asm-clock{margin-top:10px;font-variant-numeric:tabular-nums}
+.asm-bl{transform-origin:82px 61px}.asm.a-spin .asm-bl{animation:clspin .45s linear infinite}
+.asm-boom{pointer-events:none}.asm-boom path{stroke:#ffb02e;stroke-width:6;stroke-linecap:round;stroke-dasharray:26 70;animation:asmb .5s ease-out 2}.asm-boom text{font-size:64px}@keyframes asmb{from{stroke-dashoffset:40}to{stroke-dashoffset:-60}}
+.asm-kit{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin-top:10px}.asm-kit:empty{display:none}.asm-kit>span{flex:1 1 100%;font-weight:600;font-size:.88rem}
+.asm-kit button:not(.btn){flex:1 1 130px;display:grid;justify-items:center;gap:2px;padding:9px;border:1px solid var(--line-2);border-radius:12px;background:var(--surface);cursor:pointer}.asm-kit button:not(.btn):hover{border-color:var(--brand)}
+.asm-kit i{font-style:normal;font-size:1.5rem}.asm-kit b{font-size:.85rem}.asm-kit small{font-size:.74rem;color:var(--muted);text-align:center}.asm-kit .btn{align-self:center}
+.asm-bar{display:flex;flex-wrap:wrap;gap:8px}.asm .btn:disabled{opacity:.45;cursor:default}.asm .cl-brief p{margin-bottom:6px}.asm .pbar{margin-top:8px}
+.asm-msg{margin-top:10px;padding:12px 14px;border-radius:12px;border-left:4px solid #dba11c;background:color-mix(in srgb,#dba11c 12%,var(--surface))}.asm-msg.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--surface))}.asm-msg.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 13%,var(--surface))}
+.asm-msg ul{margin:6px 0;padding-left:20px}.asm-msg span{color:var(--muted)}
+.asm-test{border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--surface-2)}.asm-test label{display:block;margin-top:8px}.asm-test label b{float:right}.asm-ck{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:5px}.asm-ck .ok{color:var(--ok);font-weight:600}
+.asm-tab{margin-top:14px}.asm-tab summary{cursor:pointer;font-weight:600}
