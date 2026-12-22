@@ -131,16 +131,18 @@ function downloadRes(r) {
   dl('passport-' + r.id + '.json', JSON.stringify(r, null, 1), 'application/json');
 }
 function resMd(r) {
-  if (r.body || r.quiz || r.slides || r.lab) return `# ${loc(r.t)}\n\n${loc(r.d)}\n\n` +
+  if (r.body || r.quiz || r.slides || r.lab) return figMd(`# ${loc(r.t)}\n\n${loc(r.d)}\n\n` +
     (r.slides ? r.slides.map((s, i) => `## Слайд ${i + 1}. ${s.h}\n\n${s.md || ''}\n${s.notes ? `\n> _Заметки докладчика:_ ${s.notes}\n` : ''}`).join('\n') + '\n' : '') +
     (r.lab ? '## Практикум\n\n' + r.lab.steps.map((s, i) => `### ${i + 1}. ${s.h}\n\n${s.md}\n`).join('\n') + '\n' : '') + `${r.body || ''}\n` +
     (r.sources && !/## Источники/.test(r.body || '') ? srcRefsMd(r.sources) : '') +
-    (r.quiz ? '\n## Тест\n\n' + r.quiz.map((q, n) => `${n + 1}. ${q.q}\n${q.a.map((a, k) => `   ${'абвгде'[k]}) ${a}`).join('\n')}`).join('\n\n') + '\n\n## Ответы\n\n' + r.quiz.map((q, n) => `${n + 1} — ${'абвгде'[q.c]}${q.e ? ' (' + q.e + ')' : ''}`).join('\n') : '');
+    (r.quiz ? '\n## Тест\n\n' + r.quiz.map((q, n) => `${n + 1}. ${q.q}\n${q.a.map((a, k) => `   ${'абвгде'[k]}) ${a}`).join('\n')}`).join('\n\n') + '\n\n## Ответы\n\n' + r.quiz.map((q, n) => `${n + 1} — ${'абвгде'[q.c]}${q.e ? ' (' + q.e + ')' : ''}`).join('\n') : ''));
   return '';
 }
 
 /* ---------- Упрощённая разметка конспектов ----------
-   # / ## заголовки, - и 1. списки, ~~~ код, | таблицы |, > цитата, **жирный**, [текст](https://…), :::spoiler Заголовок … ::: */
+   # / ## заголовки, - и 1. списки, ~~~ код, | таблицы |, > цитата, **жирный**, [текст](https://…), :::spoiler Заголовок … :::, :::fig имя — рисунок из FIGS */
+const FIGS = window.FIGS || {};
+const figMd = s => s.replace(/^:::fig\s+([\w-]+)$/gm, (a, k) => Object.hasOwn(FIGS, k) ? `_Рисунок: ${FIGS[k].cap}_` : a);   // в файле .md вместо рисунка — подпись
 function md(src) {
   const inl = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
   const L = String(src || '').replace(/\r/g, '').split('\n'); let h = '', list = null, para = [];
@@ -149,6 +151,7 @@ function md(src) {
     const l = L[i], t = l.trim(); let m;
     if (t.startsWith('~~~')) { flush(); const code = []; while (++i < L.length && !L[i].trim().startsWith('~~~')) code.push(L[i]); h += `<pre class="code"><code>${esc(code.join('\n'))}</code></pre>`; continue; }
     if ((m = t.match(/^:::spoiler\s*(.*)$/))) { flush(); h += `<details class="spoiler"><summary>${inl(m[1] || x("Показать ответ"))}</summary>`; continue; }
+    if ((m = t.match(/^:::fig\s+([\w-]+)$/)) && Object.hasOwn(FIGS, m[1])) { flush(); h += `<figure class="fig">${FIGS[m[1]].svg}<figcaption>${esc(FIGS[m[1]].cap)}</figcaption></figure>`; continue; }
     if (t === ':::') { flush(); h += '</details>'; continue; }
     if (t.startsWith('|')) {
       flush(); const rows = []; for (; i < L.length && L[i].trim().startsWith('|'); i++) rows.push(L[i].trim()); i--;

@@ -23,6 +23,7 @@ function gmRuntime(G, root) {
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   root.className = 'gm';
   root.setAttribute('data-skin', G.skin || 'classic');
+  document.body.style.background = getComputedStyle(root).backgroundColor;   // поля вокруг игры — в цвет оформления
   var KIND = { levels: '🌳 Уровни и дерево тем', quest: '🗺️ Сюжетный квест', escape: '🔐 Квест-комната', battle: '🏆 Командная битва', dilemma: '🧭 Ситуации выбора' };
 
   function head(extra) {
@@ -264,7 +265,7 @@ function gmRuntime(G, root) {
 
 /* Стили игрового модуля: встраиваются в HTML вместе с движком */
 const GM_CSS = `*{box-sizing:border-box}html,body{margin:0}body{font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink)}
-.gm{--bg:#f4f6fb;--card:#fff;--ink:#1d2433;--mut:#5d6779;--line:#dde2ec;--ac:#3b5bdb;--ac2:#7048e8;--ok:#2b8a3e;--bad:#c92a2a;--mid:#b7791f;max-width:880px;margin:0 auto;padding:18px 16px 40px;min-height:100vh;background:var(--bg)}
+.gm{--bg:#f4f6fb;--card:#fff;--ink:#1d2433;--mut:#5d6779;--line:#dde2ec;--ac:#3b5bdb;--ac2:#7048e8;--ok:#2b8a3e;--bad:#c92a2a;--mid:#b7791f;max-width:880px;margin:0 auto;padding:18px 16px 40px;min-height:100vh;background:var(--bg);color:var(--ink)}
 .gm[data-skin=space]{--bg:#0f1430;--card:#1a2147;--ink:#eef1ff;--mut:#a9b2d8;--line:#2d3670;--ac:#7c8cff;--ac2:#c77dff;--ok:#51cf66;--bad:#ff6b6b;--mid:#ffd43b}
 .gm[data-skin=forest]{--bg:#eef6ee;--card:#fff;--ink:#1f3324;--mut:#55705b;--line:#cfe3d2;--ac:#2f9e44;--ac2:#087f5b}
 .gm[data-skin=ocean]{--bg:#e8f4fb;--card:#fff;--ink:#12324a;--mut:#4f6f86;--line:#c8e1f0;--ac:#1c7ed6;--ac2:#0b7285}
