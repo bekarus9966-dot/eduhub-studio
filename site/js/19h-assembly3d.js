@@ -40,7 +40,7 @@ function asm3dRuntime(cfg) {
   /* ---------- Выводы ---------- */
   function mkPin(id, x, y, z, dir) {
     const g = new THREE.Group(); g.position.set(x, y, z); const m = mat(COL.gold, { metalness: .55, roughness: .35 });
-    add(g, new THREE.CylinderGeometry(.019, .019, .05, 14), m, 0, .025, 0); add(g, new THREE.TorusGeometry(.021, .006, 8, 18), m, 0, .05, 0).rotation.x = Math.PI / 2; world.add(g); pins[id] = { g, m, dir };
+    add(g, new THREE.CylinderGeometry(.019, .019, .05, 14), m, 0, .025, 0); add(g, new THREE.TorusGeometry(.021, .006, 8, 18), m, 0, .05, 0).rotation.x = Math.PI / 2; world.add(g); pins[id] = { g, m, dir, y };   // y — место вывода на столе, даже пока деталь ещё опускается
   }
   for (let i = 0; i < 8; i++) { const px = rx + rw * (i + .6) / 9; mkPin('p.' + i, X(px), .05, Z(ry + y1), [0, -1]); mkPin('n.' + i, X(px + rw / 18), .05, Z(ry + y2), [0, -1]); }
   const DIR = { l: [-1, 0], r: [1, 0] };
@@ -81,7 +81,7 @@ function asm3dRuntime(cfg) {
   /* ---------- Провода ---------- */
   const color = w => { const h = r => w.some(p => r.test(p)); return h(/^n|\.G(1|2|ND)$|f\.M/) ? '#2b3340' : h(/^p|VU/) ? '#d8413a' : h(/3V3/) ? '#e8852c' : h(/D2|DATA/) ? '#e0ab14' : h(/D1|\.IN/) ? '#2c9a5b' : '#4a78d6'; };
   function curve(a, b) {
-    const A = pins[a], B = pins[b], P = A.g.position.clone().setY(A.g.position.y + .05), Q = B.g.position.clone().setY(B.g.position.y + .05), d = P.distanceTo(Q), up = .1 + d * .22, s = .06 + d * .12;
+    const A = pins[a], B = pins[b], P = A.g.position.clone().setY(A.y + .05), Q = B.g.position.clone().setY(B.y + .05), d = P.distanceTo(Q), up = .1 + d * .22, s = .06 + d * .12;
     return new THREE.CubicBezierCurve3(P, new THREE.Vector3(P.x + A.dir[0] * s, P.y + up, P.z + A.dir[1] * s), new THREE.Vector3(Q.x + B.dir[0] * s, Q.y + up, Q.z + B.dir[1] * s), Q);
   }
   function addWire(a, b) {
