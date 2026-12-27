@@ -590,6 +590,7 @@ td.pc.sub{color:var(--brand)}.bar.sm{height:6px;margin-bottom:3px}
 .ivp-stage{position:relative;aspect-ratio:16/9;background:#000;border-radius:14px;overflow:hidden}
 .ivp-stage:fullscreen{border-radius:0}.ivp-media,.ivp-media iframe,.ivp-media video{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
 .ivp-ov{position:absolute;inset:0;display:grid;place-items:center;padding:20px;background:rgba(10,14,22,.72);backdrop-filter:blur(3px);z-index:3}
+.ivp-ov[hidden]{display:none}
 .ivp-card{width:min(560px,100%);max-height:100%;overflow:auto;background:var(--surface);color:var(--ink);border-radius:16px;padding:20px;box-shadow:var(--shadow-lg)}
 .ivp-card h3{margin:6px 0 12px}.ivp-opts{display:grid;gap:8px}.ivp-opts .btn{justify-content:flex-start;text-align:left;white-space:normal}
 .ivp-opts .btn.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--surface))}.ivp-opts .btn.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,var(--surface))}
