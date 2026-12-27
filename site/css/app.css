@@ -593,7 +593,7 @@ td.pc.sub{color:var(--brand)}.bar.sm{height:6px;margin-bottom:3px}
 .ivp-ov[hidden]{display:none}
 .ivp-card{width:min(560px,100%);max-height:100%;overflow:auto;background:var(--surface);color:var(--ink);border-radius:16px;padding:20px;box-shadow:var(--shadow-lg)}
 .ivp-card h3{margin:6px 0 12px}.ivp-opts{display:grid;gap:8px}.ivp-opts .btn{justify-content:flex-start;text-align:left;white-space:normal}
-.ivp-opts .btn.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--surface))}.ivp-opts .btn.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,var(--surface))}
+.ivp-opts .btn.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--surface))}.ivp-opts .btn.ok,.ivp-opts .btn.bad{color:var(--ink);opacity:1}.ivp-opts .btn.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,var(--surface))}
 .ivp-card textarea{margin-bottom:10px}.ivp-fb p.ok{color:var(--ok);font-weight:600}.ivp-fb p.bad{color:var(--bad);font-weight:600}
 .ivp-bar{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:.86rem}.ivp-stops{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .ivp-chip{border:1px solid var(--line-2);background:var(--surface);border-radius:99px;padding:3px 10px;font-size:.8rem;cursor:pointer;color:var(--ink)}.ivp-chip.ok{border-color:var(--ok);color:var(--ok)}.ivp-chip.bad{border-color:var(--bad);color:var(--bad)}
