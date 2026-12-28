@@ -50,7 +50,7 @@ async function gemDirect(prompt, opt, key) {
       method: 'POST', signal: ctrl.signal,
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: GEM_SYS }] },
+        systemInstruction: { parts: [{ text: opt.system || GEM_SYS }] },
         contents: [{ role: 'user', parts: [{ text: prompt }] }],
         generationConfig: Object.assign({ temperature: 0.6 }, opt.json ? { responseMimeType: 'application/json' } : {})
       })
@@ -77,7 +77,7 @@ async function gemDirect(prompt, opt, key) {
 
 /* ---------- Запрос с ключом платформы: через серверную функцию «gemini» ---------- */
 async function gemPlatform(prompt, opt) {
-  const call = sb.functions.invoke('gemini', { body: { prompt, json: !!opt.json, system: GEM_SYS, model: opt.model || GEM.model } });
+  const call = sb.functions.invoke('gemini', { body: { prompt, json: !!opt.json, system: opt.system || GEM_SYS, model: opt.model || GEM.model } });
   const timeout = new Promise((_, rej) => setTimeout(() => rej(new Error('ИИ платформы не ответил вовремя')), opt.timeout || 90000));
   const { data, error } = await Promise.race([call, timeout]);
   if (error) {

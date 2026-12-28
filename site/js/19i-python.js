@@ -65,7 +65,12 @@ WIDGETS.pylab = (el, r) => {
   const best = (store.get('eh_quiz', {}) || {})[r.py.test], rt = best != null ? pyRoute(best) : null;
   let cur = st.cur && T.some(t => t[0] === st.cur) ? st.cur : T[0][0];
   const msg = (kind, html) => { const m = $q('.py-res'); if (m) m.innerHTML = html ? `<div class="py-msg ${kind}">${html}</div>` : ''; };
-  const send = () => onActivityDone(r, `${nDone()}/${T.length}`);
+  const crTasks = six ? [{ k: 'proj', title: 'Мини-жоба' }] : [{ k: 'pair', title: l.pair.title + ' (жұптық)' }, { k: 'bug', title: 'Қатені тап' }, ...l.tasks.map(t => ({ k: t.id, title: `${t.title} (${t.level})` }))];
+  const send = () => {
+    if (six && (code().proj || '').trim()) crTry(st, 'proj', code().proj, 0, 0);
+    const p = st.plan || {}, plan = six && p.t ? `Жоба: ${p.t}\n${window.PYCYC.planFields.map(f => `${f[1]}: ${p[f[0]] || '–'}`).join('\n')}` : '';
+    return crSend(r, `${nDone()}/${T.length}`, crReport(crTasks, st, plan));
+  };
   const done = k => { const first = !st.d[k]; st.d[k] = 1; save(); head(); if (first && nDone() === T.length) { toast('🎉 Практикум толық орындалды!'); logAct('🐍', `Практикум «${loc(r.t)}»`); send(); } };
   el.innerHTML = `<div class="py"><div class="py-head"></div><div class="py-tabs" role="tablist" aria-label="Тапсырмалар"></div><div class="py-body"></div></div>`;
   const head = () => {
@@ -79,21 +84,52 @@ WIDGETS.pylab = (el, r) => {
     $q('.py-body').innerHTML = `<h3>${esc(h)}</h3><p class="muted">${esc(sub)}</p><p>${esc(text)}</p>
       <div class="py-two"><div><label class="f" for="py-ed">Код</label><textarea id="py-ed" class="code-ed" rows="12" spellcheck="false" autocapitalize="off" autocomplete="off">${esc(saved != null ? saved : src)}</textarea></div>
       <div><label class="f" for="py-in">Енгізілетін мәндер (әрқайсысы жаңа жолда)</label><textarea id="py-in" class="py-in" rows="3" spellcheck="false">${esc(tests ? tests[0][0] : '')}</textarea><b class="f">Экран</b><pre class="run-out" aria-live="polite"></pre></div></div>
-      <div class="row tight py-acts"><button class="btn" data-run>▶ Іске қосу</button>${tests ? '<button class="btn p" data-chk>✓ Тексеру</button>' : ''}<button class="btn ghost" data-rst>↺ Бастапқы код</button></div><div class="py-res" role="status">${st.d[k] ? '<div class="py-msg ok">Бұл тапсырма орындалған.</div>' : ''}</div>
+      <div class="row tight py-acts"><button class="btn" data-run>▶ Іске қосу</button>${tests ? '<button class="btn p" data-chk>✓ Тексеру</button>' : ''}<button class="btn" data-rev>✨ ЖИ талдауы</button>${tests ? '<button class="btn" data-hint></button>' : ''}<button class="btn ghost" data-rst>↺ Бастапқы код</button></div><div class="py-res" role="status">${st.d[k] ? '<div class="py-msg ok">Бұл тапсырма орындалған.</div>' : ''}</div>
+      <div class="py-ai" role="status"></div><div class="py-hist"></div>
       ${hint ? `<details class="spoiler"><summary>Көмек керек</summary><p>${esc(hint)}</p></details>` : ''}`;
     const ed = $q('#py-ed'), out = $q('.run-out'); pyEditor(ed, () => setCode(k, ed.value));
     const work = async (b, fn) => { b.disabled = true; try { await fn(); } finally { b.disabled = false; } };
     const run = () => work($q('[data-run]'), async () => { out.textContent = 'Орындалып жатыр…'; const v = await box.run(ed.value, $q('#py-in') ? $q('#py-in').value.trimEnd() : ''); out.textContent = v.out + (v.err ? '\n⚠ ' + v.err : '') || '(ештеңе шықпады)'; if (!tests && !v.err && v.out.trim()) done(k); });
     $q('[data-run]').onclick = run; ed.addEventListener('keydown', e => { if (e.key === 'Enter' && e.ctrlKey) { e.preventDefault(); run(); } });
     $q('[data-rst]').onclick = () => { ed.value = src; setCode(k, null); };
-    if (tests) $q('[data-chk]').onclick = e => work(e.currentTarget, async () => {
-      msg('', 'Тексеріліп жатыр…');
-      for (let i = 0; i < tests.length; i++) {
-        const [inp, exp] = tests[i], v = await box.run(ed.value, inp); if (cur !== k) return;
-        if (v.err || pyNorm(v.out) !== pyNorm(exp)) return msg('no', `<b>${i + 1}-тест өтпеді.</b> ${v.err ? esc(v.err) : ''}${inp ? `<br>Енгізілді: <code>${esc(inp.replace(/\n/g, ', '))}</code>` : ''}<div class="py-two"><div><b>Күтілген нәтиже</b>${pre(exp)}</div><div><b>Сенің нәтижең</b>${pre(v.out.slice(0, 600) || '(бос)')}</div></div>`);
+    /* Все тесты; зависший код останавливает проверку, остальные тесты считаются непройденными */
+    const alive = () => document.body.contains(ed), info = { title: h, text }, ai = html => { if (alive()) $q('.py-ai').innerHTML = html; };
+    const hist = () => { if (alive()) $q('.py-hist').innerHTML = crHist((st.tr || {})[k], (st.tc || {})[k]); };
+    const check = async () => {
+      const s = ed.value, fails = []; let p = 0;
+      for (let i = 0; i < (tests || []).length; i++) {
+        const [inp, exp] = tests[i], v = await box.run(s, inp);
+        if (/жүктелмеді/.test(v.err || '')) throw new Error(v.err);
+        if (v.err || pyNorm(v.out) !== pyNorm(exp)) { fails.push({ i, inp, exp, out: v.out, err: v.err }); if (/тым ұзақ/.test(v.err || '')) break; } else p++;
       }
-      done(k); msg('ok', `<b>Барлық тест өтті (${tests.length}/${tests.length}).</b>${list ? `<br>Жасырынған қателер:<ul>${list.map(s => `<li>${esc(s)}</li>`).join('')}</ul>` : ''}`);
+      const n = (tests || []).length, t = crTry(st, k, s, p, n); save(); hist(); return { p, n, fails, t, src: s };
+    };
+    const showCheck = q => {
+      if (!alive()) return;
+      if (q.fails.length) { const f = q.fails[0]; return msg('no', `<b>${f.i + 1}-тест өтпеді (${q.p}/${q.n}).</b> ${f.err ? esc(f.err) : ''}${f.inp ? `<br>Енгізілді: <code>${esc(f.inp.replace(/\n/g, ', '))}</code>` : ''}<div class="py-two"><div><b>Күтілген нәтиже</b>${pre(f.exp)}</div><div><b>Сенің нәтижең</b>${pre(f.out.slice(0, 600) || '(бос)')}</div></div>`); }
+      msg('ok', `<b>Барлық тест өтті (${q.n}/${q.n}).</b>${list ? `<br>Жасырынған қателер:<ul>${list.map(s => `<li>${esc(s)}</li>`).join('')}</ul>` : ''}`);
+    };
+    const test = async () => { if (!tests) return check(); msg('', 'Тексеріліп жатыр…'); try { const q = await check(); if (!q.fails.length) done(k); showCheck(q); return q; } catch (e) { if (alive()) msg('no', esc(e.message)); return null; } };
+    if (tests) $q('[data-chk]').onclick = e => work(e.currentTarget, async () => { ai(''); await test(); });
+    $q('[data-rev]').onclick = e => work(e.currentTarget, async () => {
+      if (!ed.value.trim() || ed.value.trim() === src.trim()) return ai('<div class="py-msg">Алдымен өз кодыңды жаз.</div>');
+      ai(''); const q = await test(); if (!q) return;
+      if (q.t.r && q.t.r.test === (q.n ? Math.round(q.p / q.n * 100) : null)) return ai(crHTML(q.t.r));      // тот же код: разбор уже есть, лимит ИИ не тратится
+      ai('<div class="py-msg">✨ ЖИ кодты қарап жатыр…</div>');
+      try { q.t.r = await crReview(info, q.src, q); save(); hist(); ai(crHTML(q.t.r)); }
+      catch (er) { ai(`<div class="py-msg mid">${esc(crWhy(er))}${q.n ? ` Автотест нәтижесі: <b>${q.p}/${q.n}</b>.` : ''}</div>`); }
     });
+    const hints = () => ((st.hn || {})[k] || []), hb = $q('[data-hint]'), hLbl = () => { if (hb) { hb.textContent = `💡 ЖИ кеңесі (${hints().length}/${CR_HINTS})`; } };
+    const showHints = () => ai(`<div class="py-msg"><b>💡 ЖИ кеңесі</b><ol>${hints().map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>`);
+    if (hb) hb.onclick = () => work(hb, async () => {
+      if (hints().length >= CR_HINTS) { showHints(); return toast('Бұл тапсырмаға кеңестер бітті'); }
+      ai(''); const q = await test(); if (!q) return; if (!q.fails.length) return ai('<div class="py-msg ok">Барлық тест өтті, кеңес қажет емес. Енді «ЖИ талдауын» байқап көр.</div>');
+      ai('<div class="py-msg">💡 ЖИ ойланып жатыр…</div>');
+      try { const t = await crHint(info, q.src, q, hints()); st.hn = st.hn || {}; st.hn[k] = [...hints(), t]; save(); hLbl(); showHints(); }
+      catch (er) { ai(`<div class="py-msg mid">${esc(crWhy(er))}${hint ? ' «Көмек керек» бөлімін аш.' : ''}</div>`); }
+    });
+    $q('.py-hist').onclick = e => { const b = e.target.closest('[data-cr-back]'); if (!b) return; ed.value = st.tr[k][+b.dataset.crBack].c; setCode(k, ed.value); ed.focus(); };
+    hLbl(); hist();
   };
   const V = {
     p() {

@@ -253,8 +253,8 @@ async function renderClass(keepScroll) {
             ${(it.data || {}).note ? `<div class="ci-note">💬 ${esc(it.data.note)}</div>` : ''}
             ${asg && !isOwner ? (mySub ? `<div class="sub-st ${mySub.graded_at ? 'ok' : ''}">${mySub.graded_at ? `✅ ${x('Оценка')}: <b>${esc(mySub.grade || '—')}</b>${mySub.feedback ? ' — ' + esc(mySub.feedback) : ''}` : `⏳ ${x('Сдано, ожидает проверки')}`} <button class="linkbtn" data-sub="${esc(it.id)}">${mySub.graded_at ? x("посмотреть") : x("изменить ответ")}</button></div>`
               : `<button class="btn sm p" style="margin-top:6px" data-sub="${esc(it.id)}">📤 ${x('Сдать работу')}</button>`) : ''}</div>
-          ${it.due ? `<span class="due ${late ? 'late' : ''}" title="${x('Срок')}">📅 ${fmtDate(it.due)}</span>` : ''}
-          ${isOwner ? `${asg ? `<button class="btn sm" data-subs="${esc(it.id)}" title="Сданные работы">📥 ${nSub}/${members.length}${nSub > nGr ? ` · ${nSub - nGr} новых` : ''}</button>` : `<span class="tag g" title="Выполнили">✓ ${cnt}/${members.length}</span>`}<div class="ci-acts">
+          ${!asg && !isOwner && mySub && isPyItem(it) ? `<div class="sub-st ${mySub.graded_at ? 'ok' : ''}">${mySub.graded_at ? `✅ ${x('Оценка')}: <b>${esc(mySub.grade || '—')}</b>${mySub.feedback ? ' — ' + esc(mySub.feedback) : ''}` : `⏳ ${x('Сдано, ожидает проверки')}`}</div>` : ''}${it.due ? `<span class="due ${late ? 'late' : ''}" title="${x('Срок')}">📅 ${fmtDate(it.due)}</span>` : ''}
+          ${isOwner ? `${asg || (nSub && isPyItem(it)) ? `<button class="btn sm" data-subs="${esc(it.id)}" title="Сданные работы">📥 ${nSub}/${members.length}${nSub > nGr ? ` · ${nSub - nGr} новых` : ''}</button>` : `<span class="tag g" title="Выполнили">✓ ${cnt}/${members.length}</span>`}<div class="ci-acts">
             <button class="btn sm ic" data-ci="up" data-i="${n}" ${n ? '' : 'disabled'} aria-label="Выше">↑</button><button class="btn sm ic" data-ci="down" data-i="${n}" ${n < items.length - 1 ? '' : 'disabled'} aria-label="Ниже">↓</button>
             <button class="btn sm ic" data-ci="edit" data-i="${n}" aria-label="Изменить">✎</button><button class="btn sm ic bad" data-ci="del" data-i="${n}" aria-label="Убрать">✕</button></div>` : ''}</div>`;
       }).join('')}</div>` : `<div class="empty">${isOwner ? '📚 Добавьте первые материалы: из общего каталога ЦОР или собственные (ссылка, текст, задание).' : `📭 ${x('Преподаватель ещё не добавил материалы.')}`}</div>`}`;
@@ -335,6 +335,8 @@ function classStatsHTML(D) {
       ${perStu.slice().sort((a, b) => a.m.name.localeCompare(b.m.name)).map(s => `<tr><td style="padding:8px">${esc(s.m.name)}</td><td style="padding:8px">${s.done}/${items.length}</td><td style="padding:8px">${s.avg != null ? Math.round(s.avg * 100) + '%' : '—'}</td><td style="padding:8px">${s.missed || '—'}</td><td style="padding:8px">${s.last ? fmtDate(s.last) : '—'}</td></tr>`).join('')}</tbody></table></div></div>`;
 }
 
+/* Практикум Python из каталога: ученик отправляет код (19j-code-review.js), учитель проверяет его как работу */
+const isPyItem = it => { const r = it.resource_id != null ? S.res.find(q => q.id === +it.resource_id) : null; return !!(r && r.py); };
 /* --- Задания: сдача работы учеником и проверка учителем --- */
 function submitDialog(it) {
   const D = CLS.data, v = itemView(it), s = (D.subs || []).find(x => x.item_id === it.id && x.user_id === UID) || {}, graded = !!s.graded_at, rub = (it.data && it.data.rubric) || [];
@@ -371,7 +373,7 @@ function gradeList(it) {
 function gradeForm(it, uid) {
   const D = CLS.data, s = D.subs.find(x => x.item_id === it.id && x.user_id === uid), m = D.members.find(x => x.user_id === uid) || { name: '—' }, rub = (it.data && it.data.rubric) || [], prev = s.rubric || {};
   openModal(`${dlgHead('Проверка: ' + esc(m.name))}<form class="dlg-body" id="grForm" novalidate>
-    <div class="card" style="box-shadow:none;background:var(--surface-2)"><small class="muted">Ответ ученика · ${fmtDate(s.submitted_at, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</small><p style="white-space:pre-wrap;margin:6px 0 0">${esc(s.answer) || '<span class="muted">(без текста)</span>'}</p>
+    <div class="card" style="box-shadow:none;background:var(--surface-2)"><small class="muted">Ответ ученика · ${fmtDate(s.submitted_at, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</small><p class="${isPyItem(it) ? 'cr-src' : ''}" style="white-space:pre-wrap;margin:6px 0 0">${esc(s.answer) || '<span class="muted">(без текста)</span>'}</p>
       ${s.file_url ? `<p style="margin:8px 0 0"><a href="${esc(s.file_url)}" target="_blank" rel="noopener">📎 ${esc(s.file_name || 'Файл')}</a></p>` : ''}</div>
     ${rub.length ? `<h3>Рубрика</h3>${rub.map((c, i) => `<div class="row tight gr-row"><label class="grow" for="gr-c${i}">${esc(c.c)}</label><input id="gr-c${i}" data-rub="${i}" type="number" min="0" max="${c.max}" step="0.5" value="${prev[i] != null ? prev[i] : ''}" style="width:90px"><small class="muted">из ${c.max}</small></div>`).join('')}
       <p><b>Сумма: <span id="gr-sum">0</span> из ${rub.reduce((a, c) => a + +c.max, 0)}</b></p>` : ''}
