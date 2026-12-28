@@ -2,7 +2,7 @@
    • Файлы сайта — сначала из сети (всегда свежие), без интернета — из кэша (версия 702566cb04 меняется при каждой сборке).
    • Библиотеки и шрифты с CDN — кэшируются после первой загрузки.
    • Запросы к Supabase, YouTube и другим сервисам не кэшируются: это живые данные. */
-const VERSION = 'eduhub-2026-12-28-code-review-1';
+const VERSION = 'eduhub-2026-12-28-code-review-2';
 const SHELL = [
  "./index.html",
  "./css/app.css",
@@ -62,7 +62,7 @@ self.addEventListener('fetch', e => {
   }
   if (/\.mp4$/i.test(url.pathname)) return;                            // видео не кэшируем: файлы большие и загружаются частями
   if (url.origin === location.origin) {                                 // файлы сайта: сеть, без интернета — кэш
-    e.respondWith(fetch(req).then(r => { if (r.ok) { const copy = r.clone(); caches.open(VERSION).then(c => c.put(req, copy)); } return r; }).catch(() => caches.match(req)));
+    e.respondWith(fetch(req).then(r => { if (r.ok) { const copy = r.clone(); caches.open(VERSION).then(c => c.put(req, copy)); } return r; }).catch(() => caches.match(req, { ignoreSearch: true })));
     return;
   }
   if (CDN.test(req.url)) {                                              // библиотеки и шрифты CDN: кэш, затем обновление в фоне

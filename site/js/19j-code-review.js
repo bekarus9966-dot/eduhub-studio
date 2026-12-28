@@ -32,7 +32,7 @@ ${prev.length ? prev.map(p => '- ' + p).join('\n') : 'жоқ'}
 JSON қайтар: {"hint": "..."}`;
 /* Ответ модели → разбор. Балл за тесты берётся только из запуска тестов */
 function crNorm(j, res, src) {
-  const num = v => (typeof v === 'number' || (typeof v === 'string' && v.trim())) && Number.isFinite(+v) ? Math.max(0, Math.min(100, Math.round(+v))) : null;
+  const num = v => { const m = String(v == null ? '' : v).trim().match(/^(\d+(?:[.,]\d+)?)\s*(?:%|\/\s*100)?$/); return m ? Math.min(100, Math.round(parseFloat(m[1].replace(',', '.')))) : null; };   // 90, «90», «90/100», «90%»
   const loop = num(j && j.loop), clean = num(j && j.clean), fix = gStr(j && j.fix, 600), good = gStr(j && j.good, 400), rows = src.split('\n').length;
   if (loop == null || clean == null || !(fix || good)) throw new Error('ответ модели не соответствует ожидаемой структуре');
   const test = res.n ? Math.round(res.p / res.n * 100) : null;
@@ -41,7 +41,7 @@ function crNorm(j, res, src) {
 }
 /* Подсказка без кода: блоки ``` и строки, где вне кавычек нет слов на казахском, вырезаются */
 const crClean = h => gStr(h, 1500).replace(/```[\s\S]*?(```|$)/g, '\n').split('\n').filter(l => /[а-яәғқңөұүһі]{3}/i.test(l.replace(/(["']).*?\1/g, ''))).join(' ').replace(/\s+/g, ' ').trim().slice(0, 600);
-const crAsk = async prompt => gemParse(await gemCall(prompt, { json: true, system: CR_SYS, timeout: 60000 }));
+const crAsk = async prompt => { const j = gemParse(await gemCall(prompt, { json: true, system: CR_SYS, timeout: 90000 })); return Array.isArray(j) ? j[0] : j; };   // модель иногда возвращает [ {…} ]
 const crReview = async (t, src, res) => crNorm(await crAsk(crReviewPrompt(t, src, res)), res, src);
 async function crHint(t, src, res, prev) { const h = crClean((await crAsk(crHintPrompt(t, src, res, prev)) || {}).hint); if (!h) throw new Error('пустая подсказка'); return h; }
 function crWhy(e) {
@@ -50,7 +50,7 @@ function crWhy(e) {
   if (!gemReady() && CLOUD && !ME) return 'ЖИ талдауын алу үшін аккаунтқа кір.';
   if (/Дневной лимит/i.test(m)) return 'ЖИ сұрауларының бүгінгі лимиті бітті. Ертең қайталап көр.';
   if (/минут|перегруж|вовремя|лимит/i.test(m)) return 'ЖИ қазір бос емес. Бір минуттан кейін қайталап көр.';
-  return 'ЖИ талдауы қазір қолжетімсіз.';
+  return 'ЖИ талдауы қазір қолжетімсіз.' + (m ? ` Себебі: ${m.slice(0, 200)}.` : '');
 }
 function crHTML(v) {
   const bar = (h, n, w) => `<div class="cr-row"><span>${h} <small class="muted">${w}%</small></span><div class="bar sm"><i style="width:${n}%"></i></div><b>${n}</b></div>`;

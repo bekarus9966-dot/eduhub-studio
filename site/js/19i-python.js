@@ -56,6 +56,8 @@ function pyEditor(ed, cb) {
   };
 }
 WIDGETS.pylab = (el, r) => {
+  /* Старая страница из кэша браузера без 19j-code-review.js: просим обновить, а не ломаемся */
+  if (typeof crSend === 'undefined') { el.innerHTML = '<div class="py-msg mid">Сайт жаңарды. Бетті жаңарт: <button class="btn sm p" data-py-reload>↻ Жаңарту</button></div>'; el.querySelector('[data-py-reload]').onclick = () => location.reload(); return; }
   const l = window.PYCYC.lessons[r.py.n - 1], six = r.py.n === 6, box = pyBox(), $q = s => el.querySelector(s), $a = s => [...el.querySelectorAll(s)];
   const st = Object.assign({ d: {} }, labState(r)), save = () => labSave(r, st);
   const code = () => (store.get('eh_code', {}) || {})[r.id] || {}, setCode = (k, v) => { const all = store.get('eh_code', {}) || {}, c = Object.assign({}, all[r.id]); if (v == null) delete c[k]; else c[k] = v; all[r.id] = c; store.set('eh_code', all); };
